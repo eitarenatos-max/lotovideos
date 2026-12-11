@@ -1,0 +1,2244 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Vídeos de Loterias HD (9:16)</title>
+    <!-- Tailwind CSS para estilização responsiva e moderna -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonte Montserrat e Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tone.js para síntese da trilha sonora viral e efeitos em tempo real -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f8fafc;
+        }
+        .font-video {
+            font-family: 'Montserrat', sans-serif;
+        }
+        .ball-input::-webkit-inner-spin-button,
+        .ball-input::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .ball-input {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Cabeçalho da Aplicação -->
+    <header class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 sm:px-6 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-emerald-500 flex items-center justify-center shadow-lg">
+                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Gerador de Vídeos Loterias HD</h1>
+                <p id="headerSubtitle" class="text-xs text-slate-400">Estilo 3D Cinematográfico • 720×1280 (9:16) • 15 Segundos</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <label for="customAudioUpload" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-medium text-amber-300 border border-slate-700 flex items-center gap-1.5 cursor-pointer transition" title="Carregue a locução em MP3/WAV para o mascote dublar">
+                <span>🎙️</span>
+                <span id="customAudioLabel" class="hidden sm:inline">Carregar Locução</span>
+                <input type="file" id="customAudioUpload" accept="audio/*" class="hidden">
+            </label>
+            <button id="toggleAudioBtn" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-medium text-slate-200 border border-slate-700 flex items-center gap-2 transition">
+                <span id="audioIcon">🔇</span>
+                <span id="audioLabel">Ativar Som na Prévia</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Notificação / Toast customizado -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transition-all">
+        <span id="toastIcon" class="text-xl">ℹ️</span>
+        <p id="toastMessage" class="text-sm font-medium"></p>
+    </div>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Coluna de Configuração (7 colunas) -->
+        <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-6">
+
+            <!-- Seletor de Modalidade -->
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">1. Escolha a Modalidade e Tema</label>
+                <div class="grid grid-cols-2 gap-3">
+                    <button type="button" id="btnMegasena" onclick="selectLottery('megasena')"
+                        class="p-4 rounded-xl border-2 border-emerald-500 bg-emerald-950/50 text-left transition flex items-center justify-between shadow-lg">
+                        <div>
+                            <span class="block text-base sm:text-lg font-extrabold text-white">Mega-Sena</span>
+                            <span class="text-xs text-emerald-300">Tema Esmeralda • 6 Dezenas (15s)</span>
+                        </div>
+                        <span class="w-6 h-6 rounded-full bg-emerald-600 border-2 border-white shadow"></span>
+                    </button>
+
+                    <button type="button" id="btnLotofacil" onclick="selectLottery('lotofacil')"
+                        class="p-4 rounded-xl border-2 border-slate-700 bg-slate-800/40 hover:border-purple-500/60 text-left transition flex items-center justify-between">
+                        <div>
+                            <span class="block text-base sm:text-lg font-extrabold text-white">Lotofácil</span>
+                            <span class="text-xs text-purple-300">Tema Roxo • 15 Dezenas (28s)</span>
+                        </div>
+                        <span class="w-6 h-6 rounded-full bg-purple-600 border-2 border-white shadow"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Controle do Mascote Sortezinha 3D e Trilha Viral -->
+            <div class="bg-slate-950/80 border border-emerald-500/30 rounded-xl p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-xl">🤖</span>
+                        <div>
+                            <h2 class="text-xs sm:text-sm font-bold text-emerald-300">Mascote Sortezinha 3D Realista</h2>
+                            <p id="mascotStatusText" class="text-[11px] text-slate-400">Extraia direto do seu MP4 ou use o modelo 3D nativo</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label for="extractVideoUpload" class="px-3 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400/50 text-xs font-bold text-emerald-200 cursor-pointer transition flex items-center gap-1" title="Selecione o vídeo MP4 enviado para extrair o mascote 3D realista sem fundo">
+                            <span>🎬 Extrair do Vídeo MP4</span>
+                            <input type="file" id="extractVideoUpload" accept="video/*" class="hidden">
+                        </label>
+                        <button type="button" onclick="resetToNativeMascot()"
+                            class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-amber-200 transition" title="Voltar ao mascote 3D vetorial nativo">
+                            ✨ 3D Nativo
+                        </button>
+                        <label for="mascotUpload" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer transition" title="Carregar imagem PNG/JPG">
+                            🖼️ Imagem
+                            <input type="file" id="mascotUpload" accept="image/*" class="hidden">
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg select-none">
+                            <input type="checkbox" id="checkShowMascot" checked onchange="toggleMascotVisibility()" class="w-4 h-4 accent-emerald-400 rounded cursor-pointer">
+                            <span class="text-xs font-bold text-white">Exibir</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Volume da Trilha Viral de Fundo -->
+                <div class="pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <label for="bgMusicVolume" class="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                        <span>🎶 Volume da Música Viral de Fundo:</span>
+                        <span id="bgMusicVolLabel" class="text-amber-300 font-bold">18%</span>
+                    </label>
+                    <input type="range" id="bgMusicVolume" min="0" max="60" value="18" class="w-full sm:w-44 accent-amber-400 cursor-pointer">
+                </div>
+            </div>
+
+            <!-- Dados do Concurso -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+                <div>
+                    <label for="inputConcurso" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Número do Concurso</label>
+                    <input type="text" id="inputConcurso" value="3097" placeholder="Ex: 3097"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold focus:outline-none focus:border-amber-400 transition">
+                </div>
+                <div>
+                    <label for="inputData" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Data do Sorteio</label>
+                    <input type="text" id="inputData" value="10/12/2026" placeholder="DD/MM/AAAA"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold focus:outline-none focus:border-amber-400 transition">
+                </div>
+            </div>
+
+            <!-- Prêmio Total do Dia -->
+            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+                <label for="inputPremioTotalDia" class="block text-xs font-semibold uppercase tracking-wider text-emerald-400 mb-1.5">
+                    Prêmio Total do Dia (Destaque acima das bolas)
+                </label>
+                <input type="text" id="inputPremioTotalDia" value="R$ 12.000.000,00" placeholder="Ex: R$ 12.000.000,00"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold text-base focus:outline-none focus:border-emerald-400 transition">
+            </div>
+
+            <!-- Grade de Dezenas Sorteadas -->
+            <div class="pt-2 border-t border-slate-800 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label id="dezenasLabel" class="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                        Dezenas Sorteadas (6 Números)
+                    </label>
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="sortBalls()" class="text-xs font-semibold text-sky-400 hover:text-sky-300 transition">
+                            Ordenar Crescente
+                        </button>
+                        <button type="button" onclick="fillRandomBalls()" class="text-xs font-semibold text-amber-400 hover:text-amber-300 underline transition">
+                            Gerar Aleatórios
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Campo Rápido para Colar Resultado Completo -->
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row gap-2">
+                    <input type="text" id="quickPasteInput"
+                        placeholder="Cole ou digite todos os números juntos (ex: 08 12 33 37 39 60)"
+                        class="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400">
+                    <button type="button" onclick="applyQuickPaste()"
+                        class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-amber-300 whitespace-nowrap transition">
+                        Preencher Grade
+                    </button>
+                </div>
+
+                <div id="ballsGridContainer" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                    <!-- Inputs gerados via JS -->
+                </div>
+            </div>
+
+            <!-- Premiação Final e Opção Acumulou -->
+            <div class="pt-3 border-t border-slate-800 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400">Premiação Principal (Aparece no Meio do Vídeo)</label>
+
+                    <label class="inline-flex items-center gap-2.5 cursor-pointer bg-slate-950 border border-slate-700 px-3.5 py-2 rounded-xl hover:border-amber-400/60 transition select-none">
+                        <input type="checkbox" id="checkAcumulou" checked onchange="toggleAcumulouState()" class="w-4 h-4 accent-amber-400 rounded cursor-pointer">
+                        <span class="text-xs sm:text-sm font-bold text-amber-300">ACUMULOU!</span>
+                    </label>
+                </div>
+
+                <!-- Campos quando HOUVE GANHADORES -->
+                <div id="winnersFields" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="inputFaixa" class="block text-xs text-slate-400 mb-1">Faixa Principal</label>
+                        <input type="text" id="inputFaixa" value="6 ACERTOS (SENA)"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label for="inputGanhadores" class="block text-xs text-slate-400 mb-1">Texto de Ganhadores</label>
+                        <input type="text" id="inputGanhadores" value="1 aposta ganhadora"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label for="inputPremio" class="block text-xs text-slate-400 mb-1">Valor do Prêmio</label>
+                        <input type="text" id="inputPremio" value="R$ 12.000.000,00"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-amber-300 font-bold focus:outline-none focus:border-amber-400">
+                    </div>
+                </div>
+
+                <!-- Campos quando ACUMULOU -->
+                <div id="accumulatedFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-amber-950/20 border border-amber-500/30 p-4 rounded-xl">
+                    <div>
+                        <label for="inputEstimativaTexto" class="block text-xs text-amber-200/80 mb-1">Subtítulo do Próximo Concurso</label>
+                        <input type="text" id="inputEstimativaTexto" value="Estimativa Próximo Concurso:"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/40 text-white font-semibold focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label for="inputPremioAcumulado" class="block text-xs text-amber-200/80 mb-1">Valor Acumulado Estimado</label>
+                        <input type="text" id="inputPremioAcumulado" value="R$ 12.000.000,00"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-amber-500/40 text-amber-300 font-bold focus:outline-none focus:border-amber-400">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controles de Reprodução e Exportação -->
+            <div class="pt-4 border-t border-slate-800 flex flex-col sm:flex-row gap-3">
+                <button type="button" onclick="restartPreview()"
+                    class="px-5 py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-semibold text-sm flex items-center justify-center gap-2 transition border border-slate-700">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    Reiniciar Prévia
+                </button>
+
+                <button type="button" id="btnDownloadVideo" onclick="startVideoExport()"
+                    class="flex-1 px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    <span id="btnDownloadText">Gerar e Baixar Vídeo (15s HD)</span>
+                </button>
+            </div>
+
+            <!-- Barra de Progresso durante a Gravação -->
+            <div id="exportProgressWrapper" class="hidden space-y-2 bg-slate-950 p-4 rounded-xl border border-amber-500/40">
+                <div class="flex justify-between text-xs font-semibold">
+                    <span id="exportStatusLabel" class="text-amber-400 flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+                        Gravando vídeo HD (720×1280) em tempo real...
+                    </span>
+                    <span id="exportTimerText" class="text-white">00:00 / 00:15</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div id="exportProgressBar" class="h-full bg-gradient-to-r from-amber-400 to-yellow-300 w-0 transition-all duration-150"></div>
+                </div>
+                <p class="text-[11px] text-slate-400">Não feche ou minimize esta aba enquanto o download é preparado.</p>
+            </div>
+
+        </section>
+
+        <!-- Coluna de Pré-visualização Vertical 9:16 (5 colunas) -->
+        <section class="lg:col-span-5 flex flex-col items-center">
+            <div class="w-full max-w-[360px] bg-slate-900 border border-slate-800 rounded-3xl p-3 shadow-2xl">
+                <div class="flex items-center justify-between px-2 pb-2 text-xs text-slate-400">
+                    <span class="font-semibold flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        Prévia 720×1280 (9:16)
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btnToggleSafeZone" onclick="toggleSafeZone()"
+                            class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-amber-300 border border-slate-700 transition"
+                            title="Mostrar área segura para ícones do TikTok/Reels/Shorts">
+                            Margens: OFF
+                        </button>
+                        <span id="previewClock" class="font-mono text-slate-300">00:00 / 00:15</span>
+                    </div>
+                </div>
+
+                <!-- Canvas de Renderização HD -->
+                <div class="relative w-full aspect-[9/16] rounded-2xl overflow-hidden bg-black shadow-inner border border-slate-700/60">
+                    <canvas id="videoCanvas" width="720" height="1280" class="w-full h-full object-contain block"></canvas>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // ESTADO GLOBAL DO GERADOR DE VÍDEO (720x1280 • DURAÇÃO DINÂMICA)
+        // =========================================================================
+        const CANVAS_WIDTH = 720;
+        const CANVAS_HEIGHT = 1280;
+        let videoDuration = 15.0; // 15s na Mega-Sena, 28s na Lotofácil
+
+        const canvas = document.getElementById('videoCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let currentLottery = 'megasena';
+        let audioEnabled = false;
+        let isRecording = false;
+        let showSafeZone = false;
+        let showMascot = true;
+        let customMascotImg = null;
+        let mascotFaceCoords = { eyeX: -20, eyeY: -44, mouthX: 0, mouthY: -17 };
+        let bgMusicVolumePercent = 18;
+        let startTime = performance.now();
+        let lastRevealedIndex = -1;
+        let lastSparkSoundPlayed = false;
+
+        // Dados iniciais preenchidos
+        const state = {
+            megasena: {
+                nome: 'Mega-Sena',
+                concurso: '3097',
+                data: '10/12/2026',
+                premioTotalDia: 'R$ 12.000.000,00',
+                dezenas: ['08', '12', '33', '37', '39', '60'],
+                faixaTexto: '6 ACERTOS (SENA)',
+                ganhadores: '1 aposta ganhadora',
+                premio: 'R$ 12.000.000,00',
+                acumulou: true,
+                estimativaTexto: 'Estimativa Próximo Concurso:',
+                premioAcumulado: 'R$ 12.000.000,00',
+                theme: {
+                    bgTop: '#063723',
+                    bgMid: '#0c5c3b',
+                    bgBottom: '#042416',
+                    glow: 'rgba(52, 211, 153, 0.28)',
+                    ballText: '#064e3b',
+                    totalBadgeBg: 'rgba(4, 28, 18, 0.62)',
+                    totalValueColor: '#fef08a'
+                }
+            },
+            lotofacil: {
+                nome: 'Lotofácil',
+                concurso: '3851',
+                data: '10/12/2026',
+                premioTotalDia: 'R$ 1.850.000,00',
+                dezenas: ['01', '05', '08', '10', '11', '13', '14', '16', '18', '19', '20', '21', '22', '23', '24'],
+                faixaTexto: '15 ACERTOS',
+                ganhadores: '2 apostas ganhadoras',
+                premio: 'R$ 715.116,01',
+                acumulou: true,
+                estimativaTexto: 'Estimativa Próximo Concurso:',
+                premioAcumulado: 'R$ 5.000.000,00',
+                theme: {
+                    bgTop: '#310b47',
+                    bgMid: '#4f1670',
+                    bgBottom: '#230636',
+                    glow: 'rgba(192, 108, 255, 0.25)',
+                    ballText: '#3b0d54',
+                    totalBadgeBg: 'rgba(25, 4, 38, 0.55)',
+                    totalValueColor: '#fde047'
+                }
+            }
+        };
+
+        // Partículas douradas flutuantes (bokeh e brilhos)
+        const particles = Array.from({ length: 75 }, () => ({
+            x: Math.random() * CANVAS_WIDTH,
+            y: Math.random() * CANVAS_HEIGHT,
+            radius: 1.5 + Math.random() * 4.5,
+            speedY: -0.25 - Math.random() * 0.65,
+            speedX: (Math.random() - 0.5) * 0.35,
+            alpha: 0.25 + Math.random() * 0.75,
+            pulseOffset: Math.random() * Math.PI * 2,
+            isStar: Math.random() > 0.78
+        }));
+
+        // Confetes dourados metálicos para a celebração final
+        const goldConfetti = Array.from({ length: 55 }, () => ({
+            x: Math.random() * CANVAS_WIDTH,
+            y: -20 - Math.random() * 500,
+            w: 7 + Math.random() * 8,
+            h: 4 + Math.random() * 5,
+            speedY: 2.2 + Math.random() * 2.8,
+            swaySpeed: 1.5 + Math.random() * 2.5,
+            swayOffset: Math.random() * Math.PI * 2,
+            rot: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 0.14
+        }));
+
+        // =========================================================================
+        // FUNÇÕES DE INTERPOLAÇÃO E DESENHO AUXILIAR
+        // =========================================================================
+        function lerp(a, b, t) {
+            return a + (b - a) * Math.max(0, Math.min(1, t));
+        }
+
+        function easeInOutCubic(t) {
+            const x = Math.max(0, Math.min(1, t));
+            return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+        }
+
+        function drawRoundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        function drawStarSparkle(ctx, x, y, radius, alpha, color = '#fff5cc') {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+            ctx.translate(x, y);
+
+            const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 2.5);
+            grad.addColorStop(0, 'rgba(255, 240, 170, 0.95)');
+            grad.addColorStop(0.4, 'rgba(255, 200, 70, 0.35)');
+            grad.addColorStop(1, 'rgba(255, 200, 70, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(0, 0, radius * 2.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            const spikes = 4;
+            const outer = radius * 1.9;
+            const inner = radius * 0.32;
+            for (let i = 0; i < spikes * 2; i++) {
+                const r = i % 2 === 0 ? outer : inner;
+                const angle = (i * Math.PI) / spikes;
+                const px = Math.cos(angle) * r;
+                const py = Math.sin(angle) * r;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawSafeZoneOverlay(ctx) {
+            if (!showSafeZone || isRecording) return;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 6]);
+            ctx.strokeRect(45, 120, CANVAS_WIDTH - 150, CANVAS_HEIGHT - 360);
+            ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.font = '600 14px "Inter", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('ÁREA SEGURA REELS / TIKTOK / SHORTS', 52, 112);
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // SINTETIZADOR DE ÁUDIO, TRILHA VIRAL DE FUNDO E LIP-SYNC
+        // =========================================================================
+        let chimeSynth = null;
+        let sparkleSynth = null;
+        let bellWinSynth = null;
+        let bassSynth = null;
+        let bgViralSynth = null;
+        let bgViralGain = null;
+        let viralLoop = null;
+        let audioDestNode = null;
+        let customAudioBuffer = null;
+        let customPlayer = null;
+        let voiceAnalyser = null;
+
+        async function initAudio() {
+            if (!chimeSynth) {
+                await Tone.start();
+                audioDestNode = Tone.context.createMediaStreamDestination();
+
+                const masterReverb = new Tone.Reverb({ decay: 1.8, wet: 0.24 }).toDestination();
+                masterReverb.connect(audioDestNode);
+
+                chimeSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.008, decay: 0.2, sustain: 0.04, release: 0.3 }
+                });
+                chimeSynth.volume.value = -9;
+                chimeSynth.connect(masterReverb);
+
+                sparkleSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.01, decay: 0.35, sustain: 0.08, release: 0.7 }
+                });
+                sparkleSynth.volume.value = -10;
+                sparkleSynth.connect(masterReverb);
+
+                bellWinSynth = new Tone.PolySynth(Tone.FMSynth, {
+                    harmonicity: 2.5,
+                    modulationIndex: 4,
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.015, decay: 0.55, sustain: 0.15, release: 1.1 }
+                });
+                bellWinSynth.volume.value = -9;
+                bellWinSynth.connect(masterReverb);
+
+                bassSynth = new Tone.MembraneSynth({
+                    pitchDecay: 0.04,
+                    octaves: 3,
+                    envelope: { attack: 0.005, decay: 0.3, sustain: 0, release: 0.4 }
+                });
+                bassSynth.volume.value = -10;
+                bassSynth.toDestination();
+                bassSynth.connect(audioDestNode);
+
+                // Trilha viral de fundo suave e cativante (não atrapalha a voz)
+                bgViralGain = new Tone.Gain(bgMusicVolumePercent / 100 * 0.35).toDestination();
+                bgViralGain.connect(audioDestNode);
+
+                bgViralSynth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.02, decay: 0.25, sustain: 0.12, release: 0.45 }
+                }).connect(bgViralGain);
+
+                const viralPattern = [
+                    ['C4', 'E4', 'G4'], null, ['G4', 'B4'], ['E4'],
+                    ['A3', 'C4', 'E4'], null, ['E4', 'G4'], ['C4'],
+                    ['F3', 'A3', 'C4'], null, ['C4', 'E4'], ['A3'],
+                    ['G3', 'B3', 'D4'], ['D4'], ['G4'], null
+                ];
+                let stepIdx = 0;
+                viralLoop = new Tone.Loop((time) => {
+                    if (audioEnabled || isRecording) {
+                        const chord = viralPattern[stepIdx % viralPattern.length];
+                        if (chord) {
+                            bgViralSynth.triggerAttackRelease(chord, '16n', time);
+                        }
+                        stepIdx++;
+                    }
+                }, '8n').start(0);
+                Tone.Transport.bpm.value = 114;
+                Tone.Transport.start();
+            }
+        }
+
+        document.getElementById('bgMusicVolume').addEventListener('input', (e) => {
+            bgMusicVolumePercent = Number(e.target.value);
+            document.getElementById('bgMusicVolLabel').textContent = `${bgMusicVolumePercent}%`;
+            if (bgViralGain) {
+                bgViralGain.gain.rampTo((bgMusicVolumePercent / 100) * 0.35, 0.1);
+            }
+        });
+
+        // Carregar arquivo de locução externo (MP3/WAV) para dublagem sincronizada
+        document.getElementById('customAudioUpload').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                await initAudio();
+                const arrayBuffer = await file.arrayBuffer();
+                customAudioBuffer = await Tone.context.decodeAudioData(arrayBuffer);
+
+                if (customPlayer) {
+                    customPlayer.dispose();
+                }
+                voiceAnalyser = new Tone.Analyser('waveform', 256);
+                customPlayer = new Tone.Player(customAudioBuffer).toDestination();
+                customPlayer.connect(audioDestNode);
+                customPlayer.connect(voiceAnalyser);
+
+                // Ajusta a duração do vídeo automaticamente ao tamanho do áudio
+                videoDuration = Math.max(8, Math.round(customAudioBuffer.duration));
+                updateDurationLabels();
+
+                audioEnabled = true;
+                document.getElementById('audioIcon').textContent = '🔊';
+                document.getElementById('audioLabel').textContent = 'Locução Ativa';
+                document.getElementById('customAudioLabel').textContent = file.name.slice(0, 14) + '...';
+                restartPreview();
+                showToast(`Locução carregada! Vídeo ajustado para ${videoDuration}s com dublagem.`, '🎙️');
+            } catch (err) {
+                showToast('Não foi possível ler este arquivo de áudio.', '❌');
+            }
+        });
+
+        function playBallChime(index) {
+            if ((!audioEnabled && !isRecording) || !chimeSynth || customPlayer) return;
+            const melodyNotes = ['C5', 'D5', 'E5', 'G5', 'A5', 'D5', 'E5', 'G5', 'A5', 'B5', 'E5', 'G5', 'A5', 'B5', 'D6'];
+            try {
+                chimeSynth.triggerAttackRelease(melodyNotes[index % melodyNotes.length], '16n');
+            } catch (e) {}
+        }
+
+        function playPrizeFanfare() {
+            if ((!audioEnabled && !isRecording) || !bellWinSynth || customPlayer) return;
+            try {
+                const now = Tone.now();
+                ['G5', 'B5', 'D6', 'G6', 'B6'].forEach((n, idx) => {
+                    sparkleSynth.triggerAttackRelease(n, '16n', now + idx * 0.05);
+                });
+                bassSynth.triggerAttackRelease('C2', '8n', now + 0.1);
+                bellWinSynth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '4n', now + 0.12);
+                bellWinSynth.triggerAttackRelease(['D5', 'F#5', 'A5', 'D6'], '4n', now + 0.55);
+                bellWinSynth.triggerAttackRelease(['G5', 'B5', 'D6', 'G6'], '2n', now + 0.95);
+            } catch (e) {}
+        }
+
+        document.getElementById('toggleAudioBtn').addEventListener('click', async () => {
+            await initAudio();
+            audioEnabled = !audioEnabled;
+            document.getElementById('audioIcon').textContent = audioEnabled ? '🔊' : '🔇';
+            document.getElementById('audioLabel').textContent = audioEnabled ? 'Som Ativado' : 'Ativar Som na Prévia';
+            if (audioEnabled) {
+                restartPreview();
+            } else if (customPlayer && customPlayer.state === 'started') {
+                customPlayer.stop();
+            }
+        });
+
+        // Calcula o nível de abertura da boca do mascote (via áudio real ou ritmo simulado)
+        function getMascotMouthLevel(t) {
+            if (customPlayer && voiceAnalyser && (audioEnabled || isRecording)) {
+                const values = voiceAnalyser.getValue();
+                let sum = 0;
+                for (let i = 0; i < values.length; i++) {
+                    sum += Math.abs(values[i]);
+                }
+                const avg = sum / values.length;
+                return Math.min(1, avg * 6.5);
+            }
+            // Movimento natural de fala sincronizado com os atos do vídeo
+            const pauseStart = currentLottery === 'lotofacil' ? 13.8 : 3.9;
+            const pauseEnd = currentLottery === 'lotofacil' ? 14.3 : 4.4;
+            if ((t >= pauseStart && t <= pauseEnd) || t > videoDuration - 0.5) {
+                return 0.05;
+            }
+            const syllable = Math.abs(Math.sin(t * 11.5) * Math.cos(t * 4.3));
+            return syllable > 0.25 ? syllable : 0.06;
+        }
+
+        // =========================================================================
+        // EXTRAÇÃO LIMPA DO MASCOTE 3D DO VÍDEO MP4 + CALIBRAÇÃO OLHOS/BOCA
+        // =========================================================================
+        document.getElementById('mascotUpload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    customMascotImg = img;
+                    mascotFaceCoords = { eyeX: -20, eyeY: -44, mouthX: 0, mouthY: -17 };
+                    showMascot = true;
+                    document.getElementById('checkShowMascot').checked = true;
+                    document.getElementById('mascotStatusText').textContent = 'Imagem customizada aplicada com sucesso!';
+                    showToast('Imagem do mascote carregada!', '🖼️');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function resetToNativeMascot() {
+            customMascotImg = null;
+            showMascot = true;
+            document.getElementById('checkShowMascot').checked = true;
+            document.getElementById('mascotStatusText').textContent = 'Mascote 3D nativo em alta definição ativo';
+            showToast('Mascote 3D nativo restaurado!', '✨');
+        }
+
+        document.getElementById('extractVideoUpload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            showToast('Extraindo mascote 3D e removendo fundo...', '⏳');
+
+            const videoUrl = URL.createObjectURL(file);
+            const tempVideo = document.createElement('video');
+            tempVideo.src = videoUrl;
+            tempVideo.muted = true;
+            tempVideo.playsInline = true;
+
+            tempVideo.onloadedmetadata = () => {
+                // Captura frame limpo nos primeiros segundos onde o mascote está de corpo inteiro
+                tempVideo.currentTime = Math.min(1.6, tempVideo.duration * 0.08);
+            };
+
+            tempVideo.onseeked = () => {
+                try {
+                    const vw = tempVideo.videoWidth;
+                    const vh = tempVideo.videoHeight;
+
+                    // Recorta a região inferior central incluindo toda a altura do trevo sem cortar no topo
+                    const cropW = Math.floor(vw * 0.56);
+                    const cropH = Math.floor(vh * 0.39);
+                    const cropX = Math.floor((vw - cropW) / 2);
+                    const cropY = Math.floor(vh * 0.56);
+
+                    const offCanvas = document.createElement('canvas');
+                    offCanvas.width = cropW;
+                    offCanvas.height = cropH;
+                    const offCtx = offCanvas.getContext('2d');
+                    offCtx.drawImage(tempVideo, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+                    const imgData = offCtx.getImageData(0, 0, cropW, cropH);
+                    const d = imgData.data;
+
+                    // 1. Amostra a cor média de fundo nas bordas laterais de cada linha (funciona em fundo roxo, verde ou qualquer cor!)
+                    const visited = new Uint8Array(cropW * cropH);
+                    const queue = new Int32Array(cropW * cropH);
+                    let head = 0, tail = 0;
+
+                    const rowBgColors = new Array(cropH);
+                    for (let y = 0; y < cropH; y++) {
+                        let rSum = 0, gSum = 0, bSum = 0, count = 0;
+                        [2, 5, cropW - 3, cropW - 6].forEach(sx => {
+                            const idx = (y * cropW + sx) * 4;
+                            rSum += d[idx];
+                            gSum += d[idx + 1];
+                            bSum += d[idx + 2];
+                            count++;
+                        });
+                        rowBgColors[y] = [rSum / count, gSum / count, bSum / count];
+                    }
+
+                    function isBgColor(x, y) {
+                        const i = (y * cropW + x) * 4;
+                        const [bgR, bgG, bgB] = rowBgColors[y];
+                        const dr = d[i] - bgR;
+                        const dg = d[i + 1] - bgG;
+                        const db = d[i + 2] - bgB;
+                        const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+                        return dist < 56;
+                    }
+
+                    // 2. Flood-fill (varinha mágica) a partir de todas as 4 bordas
+                    for (let x = 0; x < cropW; x++) {
+                        const topIdx = x;
+                        const botIdx = (cropH - 1) * cropW + x;
+                        if (!visited[topIdx]) { visited[topIdx] = 1; queue[tail++] = topIdx; }
+                        if (!visited[botIdx] && isBgColor(x, cropH - 1)) { visited[botIdx] = 1; queue[tail++] = botIdx; }
+                    }
+                    for (let y = 0; y < cropH; y++) {
+                        const leftIdx = y * cropW;
+                        const rightIdx = y * cropW + (cropW - 1);
+                        if (!visited[leftIdx] && isBgColor(0, y)) { visited[leftIdx] = 1; queue[tail++] = leftIdx; }
+                        if (!visited[rightIdx] && isBgColor(cropW - 1, y)) { visited[rightIdx] = 1; queue[tail++] = rightIdx; }
+                    }
+
+                    while (head < tail) {
+                        const curr = queue[head++];
+                        const cx = curr % cropW;
+                        const cy = (curr / cropW) | 0;
+                        d[curr * 4 + 3] = 0;
+
+                        const neighbors = [
+                            cx > 0 ? curr - 1 : -1,
+                            cx < cropW - 1 ? curr + 1 : -1,
+                            cy > 0 ? curr - cropW : -1,
+                            cy < cropH - 1 ? curr + cropW : -1
+                        ];
+                        for (let n = 0; n < 4; n++) {
+                            const nb = neighbors[n];
+                            if (nb >= 0 && !visited[nb]) {
+                                const nx = nb % cropW;
+                                const ny = (nb / cropW) | 0;
+                                if (isBgColor(nx, ny)) {
+                                    visited[nb] = 1;
+                                    queue[tail++] = nb;
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. Suavização de borda (feathering) para eliminar serrilhado e brilho residual
+                    for (let y = 1; y < cropH - 1; y++) {
+                        for (let x = 1; x < cropW - 1; x++) {
+                            const idx = y * cropW + x;
+                            if (d[idx * 4 + 3] > 0) {
+                                let transparentNeighbors = 0;
+                                if (d[(idx - 1) * 4 + 3] === 0) transparentNeighbors++;
+                                if (d[(idx + 1) * 4 + 3] === 0) transparentNeighbors++;
+                                if (d[(idx - cropW) * 4 + 3] === 0) transparentNeighbors++;
+                                if (d[(idx + cropW) * 4 + 3] === 0) transparentNeighbors++;
+                                if (transparentNeighbors >= 2) {
+                                    d[idx * 4 + 3] = 95;
+                                } else if (transparentNeighbors === 1) {
+                                    d[idx * 4 + 3] = 190;
+                                }
+                            }
+                        }
+                    }
+
+                    offCtx.putImageData(imgData, 0, 0);
+
+                    // 4. Autodetecção exata da posição dos olhos e boca LED no visor escuro
+                    detectVisorFeatures(imgData, cropW, cropH);
+
+                    const extractedImg = new Image();
+                    extractedImg.onload = () => {
+                        customMascotImg = extractedImg;
+                        showMascot = true;
+                        document.getElementById('checkShowMascot').checked = true;
+                        document.getElementById('mascotStatusText').textContent = 'Mascote 3D recortado e calibrado (olhos/boca)!';
+                        URL.revokeObjectURL(videoUrl);
+                        restartPreview();
+                        showToast('Fundo removido e olhos/boca calibrados com precisão!', '🤖');
+                    };
+                    extractedImg.src = offCanvas.toDataURL('image/png');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Erro ao processar frame do vídeo.', '❌');
+                }
+            };
+        });
+
+        // Detecta as coordenadas exatas dos olhos e boca LED dourados no visor escuro
+        function detectVisorFeatures(imgData, w, h) {
+            const d = imgData.data;
+            let minX = w, maxX = 0, minY = h, maxY = 0;
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    if (d[(y * w + x) * 4 + 3] > 180) {
+                        if (x < minX) minX = x;
+                        if (x > maxX) maxX = x;
+                        if (y < minY) minY = y;
+                        if (y > maxY) maxY = y;
+                    }
+                }
+            }
+            const maskW = Math.max(1, maxX - minX);
+            const maskH = Math.max(1, maxY - minY);
+            const drawH = 310;
+            const drawW = drawH * (w / h);
+
+            const goldPoints = [];
+            const searchYStart = Math.floor(minY + maskH * 0.22);
+            const searchYEnd = Math.floor(minY + maskH * 0.52);
+            const searchXStart = Math.floor(minX + maskW * 0.28);
+            const searchXEnd = Math.floor(minX + maskW * 0.72);
+
+            for (let y = searchYStart; y < searchYEnd; y++) {
+                for (let x = searchXStart; x < searchXEnd; x++) {
+                    const i = (y * w + x) * 4;
+                    const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+                    if (a > 200 && r > 195 && g > 145 && b < 135) {
+                        goldPoints.push({ x, y });
+                    }
+                }
+            }
+
+            if (goldPoints.length > 15) {
+                const centerPxX = (minX + maxX) * 0.5;
+                const ys = goldPoints.map(p => p.y).sort((a, b) => a - b);
+                const splitY = ys[Math.floor(ys.length * 0.72)];
+
+                const leftEyePts = goldPoints.filter(p => p.y < splitY && p.x < centerPxX - 4);
+                const mouthPts = goldPoints.filter(p => p.y >= splitY);
+
+                const toCanvasX = (px) => ((px / w) - 0.5) * drawW;
+                const toCanvasY = (py) => ((py / h) - 0.5) * drawH;
+
+                if (leftEyePts.length > 0) {
+                    const avgEX = leftEyePts.reduce((s, p) => s + p.x, 0) / leftEyePts.length;
+                    const avgEY = leftEyePts.reduce((s, p) => s + p.y, 0) / leftEyePts.length;
+                    mascotFaceCoords.eyeX = toCanvasX(avgEX);
+                    mascotFaceCoords.eyeY = toCanvasY(avgEY);
+                }
+                if (mouthPts.length > 0) {
+                    const avgMX = mouthPts.reduce((s, p) => s + p.x, 0) / mouthPts.length;
+                    const avgMY = mouthPts.reduce((s, p) => s + p.y, 0) / mouthPts.length;
+                    mascotFaceCoords.mouthX = toCanvasX(avgMX);
+                    mascotFaceCoords.mouthY = toCanvasY(avgMY);
+                }
+            } else {
+                mascotFaceCoords = { eyeX: -20, eyeY: -44, mouthX: 0, mouthY: -17 };
+            }
+        }
+
+        // =========================================================================
+        // RENDERIZAÇÃO DO MASCOTE SORTEZINHA 3D (EXTRAÍDO OU VETORIAL NATIVO)
+        // =========================================================================
+        function draw3DSortezinha(ctx, centerX, centerY, scale, t, mouthOpen) {
+            if (!showMascot) return;
+
+            const isLotofacil = currentLottery === 'lotofacil';
+            const act3Start = isLotofacil ? 19.3 : 7.3;
+            const winkStart = videoDuration - 3.2;
+            const winkEnd = videoDuration - 0.3;
+
+            const isAct3 = t >= act3Start;
+            const isWinking = t >= winkStart && t <= winkEnd;
+            const winkStrength = isWinking
+                ? Math.sin(Math.min(1, (t - winkStart) / 0.35) * (Math.PI / 2))
+                : 0;
+
+            const happyArcEyes = !isWinking && (
+                (t >= 0.1 && t <= 0.9) ||
+                (t >= act3Start + 0.8 && t < winkStart)
+            );
+
+            const hoverY = Math.sin(t * 2.8) * 6;
+            const headTilt = Math.sin(t * 2.0) * 0.035 + (isWinking ? -0.055 * winkStrength : 0);
+
+            ctx.save();
+            ctx.translate(centerX, centerY + hoverY);
+            ctx.scale(scale, scale);
+
+            // Se houver imagem/recorte 3D carregado do MP4
+            if (customMascotImg && customMascotImg.complete && customMascotImg.naturalWidth > 0) {
+                const talkSquashX = 1 + mouthOpen * 0.03;
+                const talkSquashY = 1 - mouthOpen * 0.02;
+                ctx.rotate(headTilt);
+                ctx.scale(talkSquashX, talkSquashY);
+
+                const aspect = customMascotImg.naturalWidth / customMascotImg.naturalHeight;
+                const drawH = 310;
+                const drawW = drawH * aspect;
+                ctx.drawImage(customMascotImg, -drawW / 2, -drawH / 2, drawW, drawH);
+
+                const { eyeX, eyeY, mouthX, mouthY } = mascotFaceCoords;
+
+                // Piscada de olho exatamente sobre o olho esquerdo detectado
+                if (isWinking && winkStrength > 0.25) {
+                    ctx.save();
+                    ctx.fillStyle = '#18181b';
+                    ctx.beginPath();
+                    ctx.ellipse(eyeX, eyeY, 17, 15 * winkStrength, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#fef08a';
+                    ctx.lineWidth = 4;
+                    ctx.lineCap = 'round';
+                    ctx.shadowColor = '#facc15';
+                    ctx.shadowBlur = 10;
+                    ctx.beginPath();
+                    ctx.arc(eyeX, eyeY - 2, 11, Math.PI * 0.12, Math.PI * 0.88);
+                    ctx.stroke();
+                    ctx.restore();
+                    drawStarSparkle(ctx, eyeX - 28, eyeY - 14, 15 * winkStrength, winkStrength, '#fef08a');
+                }
+
+                // Brilho labial LED calibrado exatamente sobre a boca original do visor
+                if (mouthOpen > 0.15) {
+                    ctx.save();
+                    ctx.fillStyle = '#18181b';
+                    ctx.beginPath();
+                    ctx.ellipse(mouthX, mouthY, 15, 9, 0, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#fde047';
+                    ctx.shadowColor = '#facc15';
+                    ctx.shadowBlur = 10;
+                    ctx.beginPath();
+                    ctx.ellipse(mouthX, mouthY, 11 + mouthOpen * 4, 3 + mouthOpen * 6, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                ctx.restore();
+                return;
+            }
+
+            // 1. SOMBRA DE CONTATO NO CHÃO (Atos 1 e 2)
+            if (!isAct3) {
+                const shadowGrad = ctx.createRadialGradient(0, 152, 8, 0, 152, 95);
+                shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.58)');
+                shadowGrad.addColorStop(0.6, 'rgba(0, 0, 0, 0.24)');
+                shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = shadowGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, 152, 92, 18, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 2. PERNAS ROBÓTICAS ESMERALDA + BOTAS BRANCAS 3D
+            ctx.save();
+            const legGradL = ctx.createLinearGradient(-46, 95, -16, 135);
+            legGradL.addColorStop(0, '#047857');
+            legGradL.addColorStop(0.5, '#10b981');
+            legGradL.addColorStop(1, '#064e3b');
+
+            [-46, 18].forEach((lx) => {
+                ctx.fillStyle = legGradL;
+                drawRoundRect(ctx, lx, 95, 28, 34, 12);
+                ctx.fill();
+                ctx.strokeStyle = '#eab308';
+                ctx.lineWidth = 2.2;
+                ctx.stroke();
+
+                ctx.fillStyle = '#fde047';
+                drawRoundRect(ctx, lx + 4, 102, 20, 6, 3);
+                ctx.fill();
+            });
+
+            const bootGrad = ctx.createLinearGradient(0, 122, 0, 148);
+            bootGrad.addColorStop(0, '#ffffff');
+            bootGrad.addColorStop(0.7, '#e2e8f0');
+            bootGrad.addColorStop(1, '#94a3b8');
+
+            [-53, 13].forEach((bx) => {
+                ctx.fillStyle = bootGrad;
+                drawRoundRect(ctx, bx, 122, 40, 23, 11);
+                ctx.fill();
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#eab308';
+                drawRoundRect(ctx, bx + 2, 140, 36, 5.5, 2.5);
+                ctx.fill();
+            });
+            ctx.restore();
+
+            // 3. TRONCO 3D ESMERALDA + GLOBO DE CRISTAL COM BOLINHAS
+            ctx.save();
+            const torsoGrad = ctx.createRadialGradient(-22, 34, 10, 0, 56, 80);
+            torsoGrad.addColorStop(0, '#34d399');
+            torsoGrad.addColorStop(0.42, '#059669');
+            torsoGrad.addColorStop(0.82, '#065f46');
+            torsoGrad.addColorStop(1, '#022c22');
+
+            ctx.fillStyle = torsoGrad;
+            drawRoundRect(ctx, -60, 14, 120, 92, 40);
+            ctx.fill();
+
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            ctx.fillStyle = '#eab308';
+            drawRoundRect(ctx, -46, 96, 92, 8, 4);
+            ctx.fill();
+
+            const ringGrad = ctx.createLinearGradient(-40, 22, 40, 98);
+            ringGrad.addColorStop(0, '#fef08a');
+            ringGrad.addColorStop(0.35, '#eab308');
+            ringGrad.addColorStop(0.7, '#a16207');
+            ringGrad.addColorStop(1, '#fde047');
+
+            ctx.fillStyle = ringGrad;
+            ctx.beginPath();
+            ctx.arc(0, 60, 41, 0, Math.PI * 2);
+            ctx.fill();
+
+            const domeGrad = ctx.createRadialGradient(-10, 48, 4, 0, 60, 35);
+            domeGrad.addColorStop(0, '#ffffff');
+            domeGrad.addColorStop(0.65, '#f1f5f9');
+            domeGrad.addColorStop(1, '#cbd5e1');
+            ctx.fillStyle = domeGrad;
+            ctx.beginPath();
+            ctx.arc(0, 60, 34.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            const bellyBalls = [
+                { num: '07', bg: '#16a34a', bx: -14, by: 45, r: 9.8, phase: 0.0 },
+                { num: '60', bg: '#db2777', bx: 14, by: 44, r: 9.2, phase: 1.2 },
+                { num: '13', bg: '#2563eb', bx: 1, by: 60, r: 10.6, phase: 2.4 },
+                { num: '54', bg: '#dc2626', bx: -17, by: 66, r: 9.4, phase: 3.6 },
+                { num: '60', bg: '#eab308', bx: 16, by: 68, r: 9.6, phase: 4.8 },
+                { num: '21', bg: '#1d4ed8', bx: -4, by: 79, r: 9.0, phase: 5.5 }
+            ];
+
+            bellyBalls.forEach((b) => {
+                const orbitX = Math.sin(t * 2.1 + b.phase) * 3.2;
+                const orbitY = Math.cos(t * 2.5 + b.phase) * 2.8;
+                const px = b.bx + orbitX;
+                const py = b.by + orbitY;
+
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.fillStyle = b.bg;
+                ctx.beginPath();
+                ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(0, 0, b.r * 0.64, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.font = `900 ${Math.round(b.r * 0.74)}px "Montserrat", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(b.num, 0, 0.5);
+                ctx.restore();
+            });
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(0, 60, 27, Math.PI * 1.15, Math.PI * 1.55);
+            ctx.stroke();
+            ctx.restore();
+
+            // 4. BRAÇO DIREITO DO ROBÔ (JOINHA)
+            ctx.save();
+            const thumbArmAngle = isAct3
+                ? -0.18 + Math.sin(t * 4) * 0.06
+                : -0.05 + Math.sin(t * 3.4) * 0.1;
+            ctx.translate(-64, 34);
+            ctx.rotate(thumbArmAngle);
+
+            ctx.fillStyle = '#059669';
+            ctx.beginPath();
+            ctx.arc(0, 0, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2.8;
+            ctx.stroke();
+
+            ctx.fillStyle = '#047857';
+            drawRoundRect(ctx, -28, -8, 28, 17, 8.5);
+            ctx.fill();
+
+            ctx.fillStyle = '#eab308';
+            drawRoundRect(ctx, -35, -10, 10, 21, 4.5);
+            ctx.fill();
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(-48, -2);
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.8;
+            drawRoundRect(ctx, -14, -12, 26, 26, 9);
+            ctx.fill();
+            ctx.stroke();
+
+            for (let f = 0; f < 4; f++) {
+                const fy = -10 + f * 6.2;
+                drawRoundRect(ctx, -16, fy, 14, 5.6, 2.8);
+                ctx.fill();
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(-9, fy + 0.5);
+                ctx.lineTo(-9, fy + 5.1);
+                ctx.stroke();
+            }
+
+            drawRoundRect(ctx, -3, -31, 10.5, 21, 5.2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(-2.5, -21);
+            ctx.lineTo(7, -21);
+            ctx.stroke();
+            ctx.restore();
+            ctx.restore();
+
+            // 5. BRAÇO ESQUERDO DO ROBÔ (BILHETE SORTEZINHA OU ACENO)
+            ctx.save();
+            const leftBotArmAngle = isAct3
+                ? -0.52 + Math.sin(t * 5.0) * 0.15
+                : -0.25 + Math.sin(t * 3.6) * 0.08;
+            ctx.translate(64, 34);
+            ctx.rotate(leftBotArmAngle);
+
+            ctx.fillStyle = '#059669';
+            ctx.beginPath();
+            ctx.arc(0, 0, 15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2.8;
+            ctx.stroke();
+
+            ctx.fillStyle = '#047857';
+            drawRoundRect(ctx, -2, -7, 29, 17, 8.5);
+            ctx.fill();
+
+            ctx.fillStyle = '#eab308';
+            drawRoundRect(ctx, 23, -9, 10, 21, 4.5);
+            ctx.fill();
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(40, 0);
+            ctx.fillStyle = '#f8fafc';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            [[-6, -15, -0.28], [0, -17, 0], [6, -15, 0.28], [11, -10, 0.52]].forEach(([fx, fy, fr]) => {
+                ctx.save();
+                ctx.translate(fx, fy);
+                ctx.rotate(fr);
+                drawRoundRect(ctx, -2.5, -8, 5.2, 13.5, 2.6);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            if (!isAct3) {
+                ctx.save();
+                ctx.translate(-4, -34);
+                ctx.rotate(-0.18);
+
+                ctx.shadowColor = 'rgba(0,0,0,0.35)';
+                ctx.shadowBlur = 8;
+                ctx.shadowOffsetY = 4;
+
+                ctx.fillStyle = '#fefce8';
+                ctx.strokeStyle = '#ca8a04';
+                ctx.lineWidth = 1.8;
+                drawRoundRect(ctx, -24, -36, 48, 60, 3);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.shadowOffsetY = 0;
+                ctx.stroke();
+
+                ctx.fillStyle = '#15803d';
+                ctx.font = '900 6.8px "Montserrat", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('SORTEZINHA', 0, -24);
+
+                ctx.fillStyle = '#854d0e';
+                ctx.fillRect(-18, -19, 36, 1);
+                ctx.font = '700 4.6px "Inter", sans-serif';
+                ctx.fillStyle = '#3f3f46';
+                ctx.fillText('02 09 03 00 05', 0, -11);
+                ctx.fillText('11 12 23 12 28', 0, -4);
+                ctx.fillText('21 22 38 45 40', 0, 3);
+                ctx.fillText('56 52 38 69 60', 0, 10);
+
+                ctx.fillStyle = '#18181b';
+                for (let b = -16; b <= 16; b += 3) {
+                    ctx.fillRect(b, 15, (Math.abs(b) % 2 === 0 ? 1.8 : 1), 6);
+                }
+                ctx.restore();
+            }
+            ctx.restore();
+            ctx.restore();
+
+            // 6. CABEÇA 3D DO SORTEZINHA + TREVO DOURADO + VISOR LED
+            ctx.save();
+            ctx.translate(0, -34);
+            ctx.rotate(headTilt);
+
+            const stemGrad = ctx.createLinearGradient(-4, -52, 4, -84);
+            stemGrad.addColorStop(0, '#a16207');
+            stemGrad.addColorStop(0.5, '#fef08a');
+            stemGrad.addColorStop(1, '#eab308');
+            ctx.fillStyle = stemGrad;
+            drawRoundRect(ctx, -3.5, -83, 7, 33, 3.5);
+            ctx.fill();
+
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.ellipse(0, -53, 17, 6.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#a16207';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Trevo de 4 folhas em ouro maciço 3D
+            const cloverAngle = Math.sin(t * 2.4) * 0.12;
+            ctx.save();
+            ctx.translate(0, -92);
+            ctx.rotate(cloverAngle);
+            [[-8.5, -8.5], [8.5, -8.5], [-8.5, 8.5], [8.5, 8.5]].forEach(([lx, ly]) => {
+                const goldLeafGrad = ctx.createRadialGradient(lx - 3, ly - 3, 1, lx, ly, 12);
+                goldLeafGrad.addColorStop(0, '#fef9c3');
+                goldLeafGrad.addColorStop(0.45, '#facc15');
+                goldLeafGrad.addColorStop(0.85, '#ca8a04');
+                goldLeafGrad.addColorStop(1, '#854d0e');
+
+                ctx.fillStyle = goldLeafGrad;
+                ctx.beginPath();
+                ctx.arc(lx, ly, 10.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 1.4;
+                ctx.stroke();
+            });
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // Fones auriculares
+            [-90, 70].forEach((ex, i) => {
+                const earGrad = ctx.createLinearGradient(ex, -25, ex + 20, 23);
+                earGrad.addColorStop(0, '#10b981');
+                earGrad.addColorStop(0.5, '#059669');
+                earGrad.addColorStop(1, '#064e3b');
+                ctx.fillStyle = earGrad;
+                drawRoundRect(ctx, ex, -25, 20, 48, 10);
+                ctx.fill();
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2.6;
+                ctx.stroke();
+
+                ctx.fillStyle = '#f8fafc';
+                drawRoundRect(ctx, i === 0 ? ex - 3 : ex + 18, -18, 5, 34, 2.5);
+                ctx.fill();
+
+                ctx.fillStyle = '#fde047';
+                drawRoundRect(ctx, i === 0 ? ex - 7 : ex + 22, -13, 4.5, 24, 2.2);
+                ctx.fill();
+            });
+
+            // Capacete 3D
+            const helmetGrad = ctx.createLinearGradient(0, -56, 0, 44);
+            helmetGrad.addColorStop(0, '#ffffff');
+            helmetGrad.addColorStop(0.75, '#f1f5f9');
+            helmetGrad.addColorStop(1, '#cbd5e1');
+
+            ctx.fillStyle = helmetGrad;
+            drawRoundRect(ctx, -78, -55, 156, 98, 44);
+            ctx.fill();
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+
+            ctx.save();
+            drawRoundRect(ctx, -78, -55, 156, 98, 44);
+            ctx.clip();
+
+            const crownGrad = ctx.createLinearGradient(0, -56, 0, -18);
+            crownGrad.addColorStop(0, '#34d399');
+            crownGrad.addColorStop(0.55, '#059669');
+            crownGrad.addColorStop(1, '#064e3b');
+            ctx.fillStyle = crownGrad;
+            ctx.beginPath();
+            ctx.moveTo(-82, -58);
+            ctx.lineTo(82, -58);
+            ctx.lineTo(82, -26);
+            ctx.quadraticCurveTo(35, -34, 18, -22);
+            ctx.quadraticCurveTo(0, -15, -18, -22);
+            ctx.quadraticCurveTo(-35, -34, -82, -26);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            ctx.strokeStyle = '#eab308';
+            ctx.lineWidth = 4;
+            drawRoundRect(ctx, -64, -41, 128, 74, 31);
+            ctx.stroke();
+
+            const visorGrad = ctx.createLinearGradient(0, -40, 0, 32);
+            visorGrad.addColorStop(0, '#27272a');
+            visorGrad.addColorStop(0.5, '#18181b');
+            visorGrad.addColorStop(1, '#09090b');
+            ctx.fillStyle = visorGrad;
+            drawRoundRect(ctx, -62, -39, 124, 70, 29);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+            drawRoundRect(ctx, -48, -34, 96, 16, 8);
+            ctx.fill();
+
+            const browRaise = -mouthOpen * 4 - (isWinking ? 2 : 0);
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 3.8;
+            ctx.lineCap = 'round';
+            ctx.shadowColor = '#facc15';
+            ctx.shadowBlur = 11;
+
+            ctx.beginPath();
+            ctx.arc(-28, -21 + browRaise, 12.5, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(28, -21 + browRaise, 12.5, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+
+            if (isWinking && winkStrength > 0.2) {
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.arc(-28, -3, 14, Math.PI * 0.1, Math.PI * 0.9);
+                ctx.stroke();
+
+                ctx.lineWidth = 4.6;
+                ctx.beginPath();
+                ctx.arc(28, -4, 15, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(28, -4, 10.5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(32, -8, 5.2, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (happyArcEyes) {
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 5.2;
+                ctx.beginPath();
+                ctx.arc(-28, -1, 14, Math.PI * 1.1, Math.PI * 1.9);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(28, -1, 14, Math.PI * 1.1, Math.PI * 1.9);
+                ctx.stroke();
+            } else {
+                [-28, 28].forEach((ox) => {
+                    ctx.strokeStyle = '#fef08a';
+                    ctx.lineWidth = 4.6;
+                    ctx.beginPath();
+                    ctx.arc(ox, -4, 15, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.arc(ox, -4, 10.5, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.arc(ox + 4, -8, 5.2, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+            }
+
+            // Boca LED dourada matricial com lip-sync
+            const mWidth = 19 + mouthOpen * 7;
+            const mHeight = 6 + mouthOpen * 13;
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            if (mouthOpen < 0.15) {
+                ctx.arc(0, 11, 16.5, 0.08 * Math.PI, 0.92 * Math.PI);
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                ctx.ellipse(0, 15, mWidth, mHeight, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.ellipse(0, 15 + mHeight * 0.35, mWidth * 0.65, mHeight * 0.45, 0, 0, Math.PI);
+                ctx.fill();
+            }
+
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(24, 24, 27, 0.35)';
+            ctx.lineWidth = 1;
+            for (let gx = -22; gx <= 22; gx += 4) {
+                ctx.beginPath();
+                ctx.moveTo(gx, 6);
+                ctx.lineTo(gx, 28);
+                ctx.stroke();
+            }
+            for (let gy = 8; gy <= 26; gy += 4) {
+                ctx.beginPath();
+                ctx.moveTo(-24, gy);
+                ctx.lineTo(24, gy);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+
+            // 7. LETREIRO 3D "SORTEZINHA"
+            if (!isAct3) {
+                ctx.save();
+                ctx.translate(0, 134);
+
+                ctx.fillStyle = '#064e3b';
+                drawRoundRect(ctx, -96, -16, 192, 34, 17);
+                ctx.fill();
+
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2.8;
+                ctx.stroke();
+
+                ctx.font = '900 20px "Montserrat", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                ctx.fillStyle = '#022c22';
+                ctx.fillText('SORTEZINHA', 0, 3.5);
+
+                const textGoldGrad = ctx.createLinearGradient(0, -10, 0, 10);
+                textGoldGrad.addColorStop(0, '#fef9c3');
+                textGoldGrad.addColorStop(0.5, '#facc15');
+                textGoldGrad.addColorStop(1, '#ca8a04');
+                ctx.fillStyle = textGoldGrad;
+                ctx.fillText('SORTEZINHA', 0, 1);
+                ctx.restore();
+            }
+
+            if (isWinking && winkStrength > 0.4) {
+                drawStarSparkle(ctx, -56, -42, 16 * winkStrength, winkStrength, '#fef08a');
+            }
+
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // LOOP PRINCIPAL DE RENDERIZAÇÃO DO VÍDEO (15s MEGA-SENA / 28s LOTOFÁCIL)
+        // =========================================================================
+        function renderFrame(now) {
+            const elapsedRaw = (now - startTime) / 1000;
+            const t = isRecording
+                ? Math.min(elapsedRaw, videoDuration)
+                : (elapsedRaw % videoDuration);
+
+            if (!isRecording && elapsedRaw >= videoDuration) {
+                startTime = now;
+                lastRevealedIndex = -1;
+                lastSparkSoundPlayed = false;
+                if (customPlayer && audioEnabled) {
+                    try {
+                        customPlayer.stop();
+                        customPlayer.start();
+                    } catch (e) {}
+                }
+            }
+
+            const secs = Math.floor(t);
+            const totalSecs = Math.round(videoDuration);
+            const clockStr = `00:${String(secs).padStart(2, '0')} / 00:${String(totalSecs).padStart(2, '0')}`;
+            document.getElementById('previewClock').textContent = clockStr;
+            if (isRecording) {
+                document.getElementById('exportTimerText').textContent = clockStr;
+                document.getElementById('exportProgressBar').style.width = `${(t / videoDuration) * 100}%`;
+            }
+
+            const data = state[currentLottery];
+            const theme = data.theme;
+
+            // 1. FUNDO GRADIENTE COM LUZ RADIAL CENTRAL
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+            bgGrad.addColorStop(0, theme.bgTop);
+            bgGrad.addColorStop(0.5, theme.bgMid);
+            bgGrad.addColorStop(1, theme.bgBottom);
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            const radialLight = ctx.createRadialGradient(
+                CANVAS_WIDTH * 0.5, CANVAS_HEIGHT * 0.44, 40,
+                CANVAS_WIDTH * 0.5, CANVAS_HEIGHT * 0.44, 620
+            );
+            radialLight.addColorStop(0, theme.glow);
+            radialLight.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = radialLight;
+            ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+            // 2. PARTÍCULAS LUMINOSAS FLUTUANTES
+            particles.forEach((p, idx) => {
+                p.y += p.speedY;
+                p.x += p.speedX;
+                if (p.y < -20) p.y = CANVAS_HEIGHT + 20;
+                if (p.x < -20) p.x = CANVAS_WIDTH + 20;
+                if (p.x > CANVAS_WIDTH + 20) p.x = -20;
+
+                const pulse = 0.55 + 0.45 * Math.sin(t * 3 + p.pulseOffset + idx);
+                if (p.isStar) {
+                    drawStarSparkle(ctx, p.x, p.y, p.radius * 1.4, p.alpha * pulse);
+                } else {
+                    ctx.save();
+                    ctx.globalAlpha = p.alpha * pulse;
+                    const pGrad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 2.2);
+                    pGrad.addColorStop(0, '#fff3b0');
+                    pGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.5)');
+                    pGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                    ctx.fillStyle = pGrad;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius * 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            });
+
+            const centerX = 360;
+
+            // 3. CABEÇALHO DO VÍDEO
+            const headerAlpha = Math.min(1, t / 0.45);
+            const headerOffsetY = (1 - headerAlpha) * -16;
+
+            ctx.save();
+            ctx.globalAlpha = headerAlpha;
+            ctx.textAlign = 'center';
+            ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+            ctx.shadowBlur = 12;
+            ctx.shadowOffsetY = 4;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 30px "Montserrat", sans-serif';
+            ctx.fillText('RESULTADO', centerX, 152 + headerOffsetY);
+
+            ctx.font = '900 54px "Montserrat", sans-serif';
+            ctx.fillText(`${data.nome} ${data.concurso}`, centerX, 212 + headerOffsetY);
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+            ctx.font = '700 24px "Montserrat", sans-serif';
+            ctx.fillText(`Concurso ${data.concurso} (${data.data})`, centerX, 254 + headerOffsetY);
+            ctx.restore();
+
+            // 4. DESTAQUE "PRÊMIO TOTAL DO DIA"
+            if (data.premioTotalDia && data.premioTotalDia.trim() !== '') {
+                const badgeAlpha = Math.min(1, Math.max(0, (t - 0.35) / 0.45));
+                ctx.save();
+                ctx.globalAlpha = badgeAlpha;
+
+                const badgeW = 540;
+                const badgeH = 74;
+                const badgeX = centerX - badgeW / 2;
+                const badgeY = 282 + headerOffsetY;
+
+                ctx.fillStyle = theme.totalBadgeBg;
+                drawRoundRect(ctx, badgeX, badgeY, badgeW, badgeH, 16);
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(253, 224, 71, 0.6)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.font = '700 15px "Montserrat", sans-serif';
+                ctx.fillText('PRÊMIO TOTAL DO DIA', centerX, badgeY + 25);
+
+                ctx.fillStyle = theme.totalValueColor;
+                ctx.font = '900 30px "Montserrat", sans-serif';
+                ctx.fillText(data.premioTotalDia, centerX, badgeY + 58);
+                ctx.restore();
+            }
+
+            // 5. GRADE DE BOLAS SORTEADAS (REVELAÇÃO SINCRONIZADA COM O ÁUDIO)
+            const totalBalls = data.dezenas.length;
+            const isLotofacil = currentLottery === 'lotofacil';
+            const revealStart = isLotofacil ? 1.8 : 0.55;
+            const revealDuration = isLotofacil ? 11.8 : 3.2;
+            const intervalPerBall = revealDuration / totalBalls;
+
+            const cols = isLotofacil ? 5 : 3;
+            const ballRadius = isLotofacil ? 40 : 62;
+            const gapX = isLotofacil ? 104 : 162;
+            const gapY = isLotofacil ? 96 : 148;
+            const startGridX = centerX - ((cols - 1) * gapX) / 2;
+            const startGridY = isLotofacil ? 430 : 458;
+
+            let activeGlowBall = null;
+
+            data.dezenas.forEach((numStr, idx) => {
+                const col = idx % cols;
+                const row = Math.floor(idx / cols);
+                const bx = startGridX + col * gapX;
+                const by = startGridY + row * gapY;
+
+                const ballTriggerTime = revealStart + idx * intervalPerBall;
+                const timeSinceReveal = t - ballTriggerTime;
+
+                if (timeSinceReveal >= 0 && idx > lastRevealedIndex) {
+                    lastRevealedIndex = idx;
+                    playBallChime(idx);
+                }
+
+                let scale = 1;
+                if (timeSinceReveal >= 0 && timeSinceReveal < 0.35) {
+                    const p = timeSinceReveal / 0.35;
+                    scale = 1 + Math.sin(p * Math.PI) * 0.18;
+                }
+
+                ctx.save();
+                ctx.translate(bx, by);
+                ctx.scale(scale, scale);
+
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+                ctx.shadowBlur = 14;
+                ctx.shadowOffsetY = 6;
+
+                const ballGrad = ctx.createRadialGradient(-ballRadius * 0.25, -ballRadius * 0.25, 4, 0, 0, ballRadius);
+                ballGrad.addColorStop(0, '#ffffff');
+                ballGrad.addColorStop(0.85, '#f5f3ff');
+                ballGrad.addColorStop(1, '#e2e8f0');
+
+                ctx.fillStyle = ballGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, ballRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (timeSinceReveal >= 0) {
+                    const textAlpha = Math.min(1, timeSinceReveal / 0.2);
+                    ctx.globalAlpha = textAlpha;
+                    ctx.shadowColor = 'transparent';
+                    ctx.fillStyle = theme.ballText;
+                    ctx.font = isLotofacil
+                        ? '900 35px "Montserrat", sans-serif'
+                        : '900 50px "Montserrat", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(numStr, 0, 3);
+                }
+
+                ctx.restore();
+
+                if (timeSinceReveal >= 0 && timeSinceReveal < 0.5) {
+                    activeGlowBall = { x: bx, y: by, progress: timeSinceReveal / 0.5 };
+                }
+            });
+
+            if (activeGlowBall) {
+                const { x, y, progress } = activeGlowBall;
+                const glowAlpha = 1 - progress;
+                ctx.save();
+                const aura = ctx.createRadialGradient(x, y, ballRadius * 0.5, x, y, ballRadius * 2.1);
+                aura.addColorStop(0, `rgba(255, 245, 180, ${0.85 * glowAlpha})`);
+                aura.addColorStop(0.5, `rgba(251, 191, 36, ${0.45 * glowAlpha})`);
+                aura.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(x, y, ballRadius * 2.1, 0, Math.PI * 2);
+                ctx.fill();
+                drawStarSparkle(ctx, x + ballRadius * 0.65, y - ballRadius * 0.65, 16 * glowAlpha, glowAlpha);
+                ctx.restore();
+            }
+
+            // 6. REVELAÇÃO DA PREMIAÇÃO / ACUMULOU
+            const finaleStart = isLotofacil ? 14.2 : 4.2;
+            if (t >= finaleStart) {
+                if (!lastSparkSoundPlayed) {
+                    lastSparkSoundPlayed = true;
+                    playPrizeFanfare();
+                }
+
+                const ft = t - finaleStart;
+                const boxY = isLotofacil ? 730 : 735;
+
+                if (ft < 1.1) {
+                    const sweepProgress = ft / 1.1;
+                    const trailX = 80 + sweepProgress * 560;
+                    const trailY = boxY + 35 + Math.sin(sweepProgress * Math.PI) * 35;
+
+                    ctx.save();
+                    const trailGrad = ctx.createRadialGradient(trailX, trailY, 2, trailX, trailY, 65);
+                    trailGrad.addColorStop(0, 'rgba(255, 250, 210, 0.95)');
+                    trailGrad.addColorStop(0.4, 'rgba(251, 191, 36, 0.5)');
+                    trailGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+                    ctx.fillStyle = trailGrad;
+                    ctx.beginPath();
+                    ctx.arc(trailX, trailY, 65, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    for (let s = 0; s < 10; s++) {
+                        const sx = trailX - s * 16 + Math.sin(s * 2 + t * 10) * 10;
+                        const sy = trailY + Math.cos(s * 3 + t * 8) * 12;
+                        drawStarSparkle(ctx, sx, sy, 6 - s * 0.4, (1 - s / 10) * 0.9);
+                    }
+                    ctx.restore();
+                }
+
+                if (data.acumulou) {
+                    const titleAlpha = Math.min(1, ft / 0.45);
+                    const pulseScale = 1 + Math.sin(ft * 4.5) * 0.025;
+
+                    ctx.save();
+                    ctx.globalAlpha = titleAlpha;
+                    ctx.translate(centerX, boxY);
+                    ctx.scale(pulseScale, pulseScale);
+                    ctx.textAlign = 'center';
+                    ctx.shadowColor = 'rgba(251, 191, 36, 0.75)';
+                    ctx.shadowBlur = 20;
+
+                    const accGrad = ctx.createLinearGradient(0, -25, 0, 15);
+                    accGrad.addColorStop(0, '#fef08a');
+                    accGrad.addColorStop(0.5, '#facc15');
+                    accGrad.addColorStop(1, '#ca8a04');
+                    ctx.fillStyle = accGrad;
+                    ctx.font = '900 46px "Montserrat", sans-serif';
+                    ctx.fillText('ACUMULOU!', 0, 0);
+                    ctx.restore();
+
+                    drawStarSparkle(ctx, centerX - 195, boxY - 14, 11, titleAlpha * 0.95);
+                    drawStarSparkle(ctx, centerX + 195, boxY - 14, 11, titleAlpha * 0.95);
+
+                    const boxAlpha = Math.min(1, Math.max(0, (ft - 0.2) / 0.5));
+                    const boxW = 560;
+                    const boxH = 148;
+                    const boxX = centerX - boxW / 2;
+                    const rectY = boxY + 22;
+
+                    ctx.save();
+                    ctx.globalAlpha = boxAlpha;
+                    ctx.fillStyle = 'rgba(8, 32, 20, 0.52)';
+                    drawRoundRect(ctx, boxX, rectY, boxW, boxH, 24);
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
+                    ctx.lineWidth = 3;
+                    ctx.shadowColor = 'rgba(250, 204, 21, 0.65)';
+                    ctx.shadowBlur = 16;
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '700 22px "Montserrat", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(data.estimativaTexto, centerX, rectY + 42);
+
+                    const prizeGrad = ctx.createLinearGradient(0, rectY + 60, 0, rectY + 122);
+                    prizeGrad.addColorStop(0, '#fef08a');
+                    prizeGrad.addColorStop(0.5, '#eab308');
+                    prizeGrad.addColorStop(1, '#ca8a04');
+
+                    ctx.fillStyle = prizeGrad;
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+                    ctx.shadowBlur = 10;
+                    ctx.shadowOffsetY = 4;
+
+                    let fontSize = 52;
+                    ctx.font = `900 ${fontSize}px "Montserrat", sans-serif`;
+                    while (ctx.measureText(data.premioAcumulado).width > boxW - 36 && fontSize > 30) {
+                        fontSize -= 2;
+                        ctx.font = `900 ${fontSize}px "Montserrat", sans-serif`;
+                    }
+                    ctx.fillText(data.premioAcumulado, centerX, rectY + 110);
+                    ctx.restore();
+
+                } else {
+                    const titleAlpha = Math.min(1, ft / 0.45);
+                    ctx.save();
+                    ctx.globalAlpha = titleAlpha;
+                    ctx.textAlign = 'center';
+                    ctx.shadowColor = 'rgba(251, 191, 36, 0.55)';
+                    ctx.shadowBlur = 16;
+                    ctx.fillStyle = '#fcd34d';
+                    ctx.font = '900 36px "Montserrat", sans-serif';
+                    ctx.fillText(`${data.faixaTexto}:`, centerX, boxY);
+                    ctx.restore();
+
+                    drawStarSparkle(ctx, centerX - 180, boxY - 12, 10, titleAlpha * 0.95);
+                    drawStarSparkle(ctx, centerX + 180, boxY - 12, 10, titleAlpha * 0.95);
+
+                    const boxAlpha = Math.min(1, Math.max(0, (ft - 0.2) / 0.5));
+                    const boxW = 560;
+                    const boxH = 148;
+                    const boxX = centerX - boxW / 2;
+                    const rectY = boxY + 22;
+
+                    ctx.save();
+                    ctx.globalAlpha = boxAlpha;
+                    ctx.fillStyle = 'rgba(15, 5, 25, 0.42)';
+                    drawRoundRect(ctx, boxX, rectY, boxW, boxH, 24);
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+                    ctx.lineWidth = 2.5;
+                    ctx.shadowColor = 'rgba(250, 204, 21, 0.6)';
+                    ctx.shadowBlur = 14;
+                    ctx.stroke();
+                    ctx.shadowBlur = 0;
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '700 24px "Montserrat", sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(data.ganhadores, centerX, rectY + 44);
+
+                    const prizeGrad = ctx.createLinearGradient(0, rectY + 60, 0, rectY + 122);
+                    prizeGrad.addColorStop(0, '#fef08a');
+                    prizeGrad.addColorStop(0.5, '#eab308');
+                    prizeGrad.addColorStop(1, '#ca8a04');
+
+                    ctx.fillStyle = prizeGrad;
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                    ctx.shadowBlur = 10;
+                    ctx.shadowOffsetY = 4;
+
+                    let fontSize = 54;
+                    ctx.font = `900 ${fontSize}px "Montserrat", sans-serif`;
+                    while (ctx.measureText(data.premio).width > boxW - 36 && fontSize > 30) {
+                        fontSize -= 2;
+                        ctx.font = `900 ${fontSize}px "Montserrat", sans-serif`;
+                    }
+                    ctx.fillText(data.premio, centerX, rectY + 110);
+                    ctx.restore();
+                }
+
+                const shimmerX = (centerX - 280) + (((t * 150) % 560));
+                const rectY = boxY + 22;
+                drawStarSparkle(ctx, shimmerX, rectY + 148, 12, 0.9);
+            }
+
+            // 7. CONFETES DOURADOS NO ENCERRAMENTO (Ato 3)
+            const confettiStart = isLotofacil ? 19.5 : 7.5;
+            if (t >= confettiStart) {
+                const confAlpha = Math.min(1, (t - confettiStart) / 0.6);
+                goldConfetti.forEach((c) => {
+                    c.y += c.speedY;
+                    c.rot += c.rotSpeed;
+                    if (c.y > CANVAS_HEIGHT + 20) c.y = -20;
+                    const cx = c.x + Math.sin(t * c.swaySpeed + c.swayOffset) * 22;
+
+                    ctx.save();
+                    ctx.globalAlpha = confAlpha * 0.9;
+                    ctx.translate(cx, c.y);
+                    ctx.rotate(c.rot);
+                    ctx.scale(1, Math.cos(t * 5 + c.swayOffset));
+
+                    const cGrad = ctx.createLinearGradient(-c.w / 2, 0, c.w / 2, 0);
+                    cGrad.addColorStop(0, '#fde047');
+                    cGrad.addColorStop(0.5, '#f59e0b');
+                    cGrad.addColorStop(1, '#fef08a');
+                    ctx.fillStyle = cGrad;
+                    ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+                    ctx.restore();
+                });
+            }
+
+            // 8. COREOGRAFIA DINÂMICA DO MASCOTE SORTEZINHA 3D (NUNCA COBRE O VALOR DO PRÊMIO)
+            let mascotX = 360;
+            let mascotY = 1045;
+            let mascotScale = 1.18;
+
+            const act2Trigger = isLotofacil ? 14.3 : 4.6;
+            const act3Trigger = isLotofacil ? 19.3 : 7.3;
+
+            if (t >= act2Trigger && t < act3Trigger) {
+                const p1 = easeInOutCubic((t - act2Trigger) / 0.55);
+                mascotX = lerp(360, 315, p1);
+                mascotY = lerp(1045, 1085, p1);
+                mascotScale = lerp(1.18, 1.02, p1);
+            } else if (t >= act3Trigger) {
+                const p2 = easeInOutCubic((t - act3Trigger) / 0.65);
+                mascotX = lerp(315, 360, p2);
+                mascotY = lerp(1085, 1110, p2);
+                mascotScale = lerp(1.02, 1.32, p2);
+            }
+
+            const mouthOpen = getMascotMouthLevel(t);
+            draw3DSortezinha(ctx, mascotX, mascotY, mascotScale, t, mouthOpen);
+
+            // 9. GUIA VISUAL DE MARGEM DE SEGURANÇA
+            drawSafeZoneOverlay(ctx);
+
+            requestAnimationFrame(renderFrame);
+        }
+
+        // =========================================================================
+        // EXPORTAÇÃO E DOWNLOAD DO VÍDEO EM HD (720x1280)
+        // =========================================================================
+        async function startVideoExport() {
+            if (isRecording) return;
+
+            try {
+                await initAudio();
+                isRecording = true;
+
+                const btn = document.getElementById('btnDownloadVideo');
+                const btnText = document.getElementById('btnDownloadText');
+                const progressWrap = document.getElementById('exportProgressWrapper');
+                const durSec = Math.round(videoDuration);
+
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-not-allowed');
+                btnText.textContent = `Gravando Vídeo (Aguarde ${durSec}s)...`;
+                progressWrap.classList.remove('hidden');
+
+                const canvasStream = canvas.captureStream(30);
+                const combinedTracks = [...canvasStream.getVideoTracks()];
+                if (audioDestNode && audioDestNode.stream) {
+                    const audioTracks = audioDestNode.stream.getAudioTracks();
+                    if (audioTracks.length > 0) {
+                        combinedTracks.push(audioTracks[0]);
+                    }
+                }
+                const combinedStream = new MediaStream(combinedTracks);
+
+                const mimeCandidates = [
+                    'video/mp4;codecs=avc1,mp4a.40.2',
+                    'video/mp4',
+                    'video/webm;codecs=vp9,opus',
+                    'video/webm;codecs=vp8,opus',
+                    'video/webm'
+                ];
+                const selectedMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
+                const recorder = selectedMime
+                    ? new MediaRecorder(combinedStream, { mimeType: selectedMime, videoBitsPerSecond: 5000000 })
+                    : new MediaRecorder(combinedStream);
+
+                const chunks = [];
+                recorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) chunks.push(e.data);
+                };
+
+                recorder.onstop = () => {
+                    const isMp4 = selectedMime.includes('mp4');
+                    const ext = isMp4 ? 'mp4' : 'webm';
+                    const blob = new Blob(chunks, { type: selectedMime || 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+
+                    const a = document.createElement('a');
+                    const data = state[currentLottery];
+                    const finalDur = Math.round(videoDuration);
+                    a.href = url;
+                    a.download = `Resultado_${data.nome.replace(/\s+/g, '')}_Concurso_${data.concurso}_${finalDur}s.${ext}`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+
+                    setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+                    isRecording = false;
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-60', 'cursor-not-allowed');
+                    btnText.textContent = `Gerar e Baixar Vídeo (${finalDur}s HD)`;
+                    progressWrap.classList.add('hidden');
+                    restartPreview();
+                    showToast(`Download do vídeo HD (${finalDur}s) concluído com sucesso!`, '✅');
+                };
+
+                restartPreview();
+                recorder.start(200);
+
+                setTimeout(() => {
+                    if (recorder.state === 'recording') {
+                        recorder.stop();
+                    }
+                }, videoDuration * 1000 + 250);
+
+            } catch (err) {
+                console.error(err);
+                isRecording = false;
+                const durSec = Math.round(videoDuration);
+                document.getElementById('btnDownloadVideo').disabled = false;
+                document.getElementById('btnDownloadVideo').classList.remove('opacity-60', 'cursor-not-allowed');
+                document.getElementById('btnDownloadText').textContent = `Gerar e Baixar Vídeo (${durSec}s HD)`;
+                document.getElementById('exportProgressWrapper').classList.add('hidden');
+                showToast('Erro ao iniciar gravação de vídeo neste navegador.', '❌');
+            }
+        }
+
+        // =========================================================================
+        // CONTROLES DO FORMULÁRIO E ATUALIZAÇÃO DE DADOS
+        // =========================================================================
+        function showToast(msg, icon = 'ℹ️') {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastMessage').textContent = msg;
+            document.getElementById('toastIcon').textContent = icon;
+            box.classList.remove('hidden');
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => box.classList.add('hidden'), 4000);
+        }
+
+        function toggleSafeZone() {
+            showSafeZone = !showSafeZone;
+            const btn = document.getElementById('btnToggleSafeZone');
+            btn.textContent = showSafeZone ? 'Margens: ON' : 'Margens: OFF';
+            btn.classList.toggle('text-amber-300', showSafeZone);
+            btn.classList.toggle('text-slate-400', !showSafeZone);
+        }
+
+        function toggleMascotVisibility() {
+            showMascot = document.getElementById('checkShowMascot').checked;
+        }
+
+        function updateDurationLabels() {
+            const durSec = Math.round(videoDuration);
+            document.getElementById('headerSubtitle').textContent = `Estilo 3D Cinematográfico • 720×1280 (9:16) • ${durSec} Segundos`;
+            if (!isRecording) {
+                document.getElementById('btnDownloadText').textContent = `Gerar e Baixar Vídeo (${durSec}s HD)`;
+            }
+            document.getElementById('previewClock').textContent = `00:00 / 00:${String(durSec).padStart(2, '0')}`;
+        }
+
+        function toggleAcumulouState() {
+            const isAcumulado = document.getElementById('checkAcumulou').checked;
+            state[currentLottery].acumulou = isAcumulado;
+
+            const winnersDiv = document.getElementById('winnersFields');
+            const accDiv = document.getElementById('accumulatedFields');
+
+            if (isAcumulado) {
+                winnersDiv.classList.add('hidden');
+                accDiv.classList.remove('hidden');
+            } else {
+                winnersDiv.classList.remove('hidden');
+                accDiv.classList.add('hidden');
+            }
+            restartPreview();
+        }
+
+        function selectLottery(type) {
+            currentLottery = type;
+            const data = state[type];
+
+            const btnLoto = document.getElementById('btnLotofacil');
+            const btnMega = document.getElementById('btnMegasena');
+
+            if (type === 'lotofacil') {
+                videoDuration = customAudioBuffer ? Math.round(customAudioBuffer.duration) : 28.0;
+                btnLoto.className = 'p-4 rounded-xl border-2 border-purple-500 bg-purple-950/50 text-left transition flex items-center justify-between shadow-lg';
+                btnMega.className = 'p-4 rounded-xl border-2 border-slate-700 bg-slate-800/40 hover:border-emerald-500/60 text-left transition flex items-center justify-between';
+                document.getElementById('dezenasLabel').textContent = 'Dezenas Sorteadas (15 Números)';
+            } else {
+                videoDuration = customAudioBuffer ? Math.round(customAudioBuffer.duration) : 15.0;
+                btnMega.className = 'p-4 rounded-xl border-2 border-emerald-500 bg-emerald-950/50 text-left transition flex items-center justify-between shadow-lg';
+                btnLoto.className = 'p-4 rounded-xl border-2 border-slate-700 bg-slate-800/40 hover:border-purple-500/60 text-left transition flex items-center justify-between';
+                document.getElementById('dezenasLabel').textContent = 'Dezenas Sorteadas (6 Números)';
+            }
+
+            updateDurationLabels();
+            document.getElementById('inputConcurso').value = data.concurso;
+            document.getElementById('inputData').value = data.data;
+            document.getElementById('inputPremioTotalDia').value = data.premioTotalDia;
+            document.getElementById('inputFaixa').value = data.faixaTexto;
+            document.getElementById('inputGanhadores').value = data.ganhadores;
+            document.getElementById('inputPremio').value = data.premio;
+            document.getElementById('checkAcumulou').checked = data.acumulou;
+            document.getElementById('inputEstimativaTexto').value = data.estimativaTexto;
+            document.getElementById('inputPremioAcumulado').value = data.premioAcumulado;
+            document.getElementById('quickPasteInput').value = '';
+
+            toggleAcumulouState();
+            renderBallInputs();
+            restartPreview();
+        }
+
+        function renderBallInputs() {
+            const container = document.getElementById('ballsGridContainer');
+            const data = state[currentLottery];
+            container.innerHTML = '';
+
+            container.className = currentLottery === 'lotofacil'
+                ? 'grid grid-cols-5 gap-2.5'
+                : 'grid grid-cols-3 sm:grid-cols-6 gap-2.5';
+
+            data.dezenas.forEach((num, idx) => {
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.maxLength = 2;
+                input.value = num;
+                input.dataset.index = idx;
+                input.className = 'ball-input w-full py-2.5 text-center rounded-xl bg-slate-950 border border-slate-700 text-white font-extrabold text-base focus:outline-none focus:border-amber-400 transition';
+
+                input.addEventListener('focus', () => input.select());
+
+                input.addEventListener('input', (e) => {
+                    const clean = e.target.value.replace(/\D/g, '');
+                    e.target.value = clean;
+                    state[currentLottery].dezenas[idx] = clean.padStart(2, '0');
+
+                    if (clean.length === 2) {
+                        const nextInput = container.querySelector(`input[data-index="${idx + 1}"]`);
+                        if (nextInput) {
+                            nextInput.focus();
+                        }
+                    }
+                });
+
+                input.addEventListener('blur', (e) => {
+                    const val = e.target.value.replace(/\D/g, '') || '01';
+                    const formatted = val.padStart(2, '0');
+                    e.target.value = formatted;
+                    state[currentLottery].dezenas[idx] = formatted;
+                });
+
+                container.appendChild(input);
+            });
+        }
+
+        function applyQuickPaste() {
+            const raw = document.getElementById('quickPasteInput').value;
+            const totalNeeded = currentLottery === 'lotofacil' ? 15 : 6;
+            let matches = raw.match(/\d{1,2}/g);
+
+            if (!matches || matches.length === 0) {
+                showToast('Cole ou digite os números separados por espaço, traço ou vírgula.', '⚠️');
+                return;
+            }
+
+            const formatted = matches.slice(0, totalNeeded).map(n => n.padStart(2, '0'));
+            while (formatted.length < totalNeeded) {
+                formatted.push('01');
+            }
+
+            state[currentLottery].dezenas = formatted;
+            renderBallInputs();
+            restartPreview();
+            showToast(`${matches.slice(0, totalNeeded).length} dezenas preenchidas com sucesso!`, '✅');
+        }
+
+        function sortBalls() {
+            state[currentLottery].dezenas.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+            renderBallInputs();
+            restartPreview();
+        }
+
+        function fillRandomBalls() {
+            const count = currentLottery === 'lotofacil' ? 15 : 6;
+            const maxNum = currentLottery === 'lotofacil' ? 25 : 60;
+            const chosen = new Set();
+
+            while (chosen.size < count) {
+                const n = Math.floor(Math.random() * maxNum) + 1;
+                chosen.add(String(n).padStart(2, '0'));
+            }
+
+            state[currentLottery].dezenas = Array.from(chosen).sort((a, b) => Number(a) - Number(b));
+            renderBallInputs();
+            restartPreview();
+        }
+
+        ['inputConcurso', 'inputData', 'inputPremioTotalDia', 'inputFaixa', 'inputGanhadores', 'inputPremio', 'inputEstimativaTexto', 'inputPremioAcumulado'].forEach(id => {
+            document.getElementById(id).addEventListener('input', (e) => {
+                const data = state[currentLottery];
+                if (id === 'inputConcurso') data.concurso = e.target.value;
+                if (id === 'inputData') data.data = e.target.value;
+                if (id === 'inputPremioTotalDia') data.premioTotalDia = e.target.value;
+                if (id === 'inputFaixa') data.faixaTexto = e.target.value;
+                if (id === 'inputGanhadores') data.ganhadores = e.target.value;
+                if (id === 'inputPremio') data.premio = e.target.value;
+                if (id === 'inputEstimativaTexto') data.estimativaTexto = e.target.value;
+                if (id === 'inputPremioAcumulado') data.premioAcumulado = e.target.value;
+            });
+        });
+
+        function restartPreview() {
+            startTime = performance.now();
+            lastRevealedIndex = -1;
+            lastSparkSoundPlayed = false;
+            if (customPlayer && (audioEnabled || isRecording)) {
+                try {
+                    customPlayer.stop();
+                    customPlayer.start();
+                } catch (e) {}
+            }
+        }
+
+        // Inicialização ao carregar a página
+        window.onload = function () {
+            renderBallInputs();
+            updateDurationLabels();
+            restartPreview();
+            requestAnimationFrame(renderFrame);
+        };
+    </script>
+</body>
+</html>

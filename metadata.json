@@ -1,0 +1,6 @@
+{
+  "name": "LotoStudio HD — Gerador de Vídeos de Loterias",
+  "description": "Plataforma para consultar resultados oficiais das Loterias CAIXA, conferir dados com validação obrigatória e gerar vídeos verticais MP4 1080x1920 (H.264/AAC) com roteiros próprios e animações 3D.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

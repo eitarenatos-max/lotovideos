@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: lotostudio-hd
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: APP_ACCESS_PASSCODE
+        sync: false
+      - key: CAIXA_API_BASE_URL
+        value: https://servicebus2.caixa.gov.br/portaldeloterias/api
