@@ -1,289 +1,376 @@
-import { normalizeCaixaOfficialPayload } from '../src/utils/caixaNormalizer.ts';
-import type { LotteryModality, NormalizedLotteryData } from '../src/types/lottery.ts';
+import { normalizeCaixaOfficialPayload } from '../utils/caixaNormalizer.ts';
+import type { LotteryModality, NormalizedLotteryData } from '../types/lottery.ts';
 
-const ALLOWED_MODALITIES = new Set<LotteryModality>(['megasena', 'lotofacil', 'quina']);
-const DEFAULT_CAIXA_BASE_URL = 'https://servicebus2.caixa.gov.br/portaldeloterias/api';
+const CLIENT_CACHE_KEY = 'lotostudio_caixa_cache_v1';
+const LATEST_TTL_MS = 5 * 60 * 1000;
+const SPECIFIC_TTL_MS = 60 * 60 * 1000;
 const MIRROR_CAIXA_BASE_URL = 'https://loteriascaixa-api.herokuapp.com/api';
 
-interface CacheEntry {
+interface ClientCacheEntry {
   data: NormalizedLotteryData;
+  cachedAt: string;
   expiresAt: number;
-  cachedAt: string;
 }
 
-export interface CaixaFetchSuccess {
-  ok: true;
-  data: NormalizedLotteryData;
-  cached: boolean;
-  cachedAt: string;
+export interface ClientCaixaResponse {
+  ok: boolean;
+  data?: NormalizedLotteryData;
+  cached?: boolean;
+  fromLocalCache?: boolean;
+  cachedAt?: string;
+  errorCode?: string;
+  message?: string;
+  sourceUrl?: string;
 }
 
-export interface CaixaFetchFailure {
-  ok: false;
-  errorCode:
-    | 'INVALID_INPUT'
-    | 'WAF_BLOCKED'
-    | 'NOT_FOUND'
-    | 'TIMEOUT'
-    | 'UPSTREAM_ERROR'
-    | 'INVALID_PAYLOAD';
-  status: number;
-  message: string;
-  sourceUrl: string;
-}
+let backendAvailabilityPromise: Promise<boolean> | null = null;
 
-export type CaixaFetchResult = CaixaFetchSuccess | CaixaFetchFailure;
+export async function checkBackendAvailable(): Promise<boolean> {
+  if (backendAvailabilityPromise) {
+    return backendAvailabilityPromise;
+  }
 
-const responseCache = new Map<string, CacheEntry>();
+  if (typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io')) {
+    backendAvailabilityPromise = Promise.resolve(false);
+    return false;
+  }
 
-function resolveBaseUrl(): string {
-  const configured = process.env.CAIXA_API_BASE_URL?.trim();
-  if (!configured) return DEFAULT_CAIXA_BASE_URL;
-  try {
-    const parsed = new URL(configured);
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      return DEFAULT_CAIXA_BASE_URL;
+  backendAvailabilityPromise = (async () => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 2500);
+    try {
+      const res = await fetch('./api/health', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+      if (!res.ok) return false;
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) return false;
+      const data = (await res.json()) as { ok?: boolean };
+      return Boolean(data?.ok);
+    } catch {
+      return false;
+    } finally {
+      window.clearTimeout(timer);
     }
-    return configured.replace(/\/+$/, '');
+  })();
+
+  return backendAvailabilityPromise;
+}
+
+function readLocalCache(): Record<string, ClientCacheEntry> {
+  try {
+    const raw = localStorage.getItem(CLIENT_CACHE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
-    return DEFAULT_CAIXA_BASE_URL;
+    return {};
   }
 }
 
-export function isValidModality(value: string): value is LotteryModality {
-  return ALLOWED_MODALITIES.has(value as LotteryModality);
+function writeLocalCacheEntry(key: string, entry: ClientCacheEntry): void {
+  try {
+    const cache = readLocalCache();
+    cache[key] = entry;
+    const keys = Object.keys(cache);
+    if (keys.length > 25) {
+      keys
+        .sort((a, b) => cache[a].expiresAt - cache[b].expiresAt)
+        .slice(0, keys.length - 25)
+        .forEach((k) => {
+          delete cache[k];
+        });
+    }
+    localStorage.setItem(CLIENT_CACHE_KEY, JSON.stringify(cache));
+  } catch {
+    // Ignore storage quota errors
+  }
 }
 
-async function fetchJsonEndpoint(
-  url: string,
-  headers: Record<string, string>,
-): Promise<
-  | { ok: true; json: unknown }
-  | {
-      ok: false;
-      errorCode: 'WAF_BLOCKED' | 'NOT_FOUND' | 'TIMEOUT' | 'UPSTREAM_ERROR' | 'INVALID_PAYLOAD';
-      status: number;
-      message: string;
-    }
-> {
+export function getCachedLotterySnapshot(
+  modalidade: LotteryModality,
+  concurso?: string,
+): ClientCacheEntry | null {
+  const key = `${modalidade}:${concurso?.trim() || 'latest'}`;
+  const cache = readLocalCache();
+  const entry = cache[key];
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) return null;
+  return entry;
+}
+
+async function fetchFromPublicCorsMirror(
+  modalidade: LotteryModality,
+  cleanConcurso: string,
+): Promise<ClientCaixaResponse> {
+  const targetConcurso = cleanConcurso || 'latest';
+  const mirrorUrl = `${MIRROR_CAIXA_BASE_URL}/${encodeURIComponent(modalidade)}/${encodeURIComponent(targetConcurso)}`;
   const controller = new AbortController();
-  const timeoutHandle = setTimeout(() => controller.abort(), 9000);
+  const timer = window.setTimeout(() => controller.abort(), 10000);
 
   try {
-    const response = await fetch(url, {
+    const res = await fetch(mirrorUrl, {
       method: 'GET',
+      headers: { Accept: 'application/json' },
       signal: controller.signal,
-      headers,
     });
 
-    const contentType = response.headers.get('content-type') || '';
-    const bodyText = await response.text();
-
-    if (response.status === 404) {
+    if (res.status === 404) {
       return {
         ok: false,
         errorCode: 'NOT_FOUND',
-        status: 404,
-        message: 'Concurso não encontrado na base oficial da CAIXA.',
+        message: cleanConcurso
+          ? `Concurso ${cleanConcurso} não encontrado na fonte oficial da CAIXA.`
+          : 'Resultado não encontrado na fonte oficial da CAIXA.',
+        sourceUrl: mirrorUrl,
       };
     }
 
-    if (
-      response.status === 403 ||
-      bodyText.includes('Azion') ||
-      bodyText.includes('shieldsquare') ||
-      contentType.includes('text/html')
-    ) {
-      return {
-        ok: false,
-        errorCode: 'WAF_BLOCKED',
-        status: 403,
-        message: 'Bloqueio WAF/Azion na rota direta da CAIXA.',
-      };
-    }
-
-    if (!response.ok) {
+    if (!res.ok) {
       return {
         ok: false,
         errorCode: 'UPSTREAM_ERROR',
-        status: response.status,
-        message: `A fonte respondeu com status HTTP ${response.status}.`,
+        message: `Não foi possível consultar a fonte oficial da CAIXA (HTTP ${res.status}). Utilize a Entrada Manual ou cole o JSON oficial.`,
+        sourceUrl: mirrorUrl,
       };
     }
 
-    try {
-      const json = JSON.parse(bodyText);
-      return { ok: true, json };
-    } catch {
-      return {
-        ok: false,
-        errorCode: 'INVALID_PAYLOAD',
-        status: 502,
-        message: 'A resposta recebida não é um JSON válido.',
-      };
-    }
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      return {
-        ok: false,
-        errorCode: 'TIMEOUT',
-        status: 504,
-        message: 'Tempo limite excedido ao consultar a fonte da CAIXA.',
-      };
-    }
-    return {
-      ok: false,
-      errorCode: 'UPSTREAM_ERROR',
-      status: 502,
-      message: 'Falha de rede ao consultar a fonte da CAIXA.',
-    };
-  } finally {
-    clearTimeout(timeoutHandle);
-  }
-}
-
-export async function fetchOfficialCaixaLottery(
-  modalidadeRaw: string,
-  concursoRaw?: string,
-  forceRefresh = false,
-): Promise<CaixaFetchResult> {
-  if (!isValidModality(modalidadeRaw)) {
-    return {
-      ok: false,
-      errorCode: 'INVALID_INPUT',
-      status: 400,
-      message: 'Modalidade não suportada. Utilize megasena, lotofacil ou quina.',
-      sourceUrl: '',
-    };
-  }
-
-  const modalidade: LotteryModality = modalidadeRaw;
-  let concursoClean = '';
-  if (concursoRaw !== undefined && concursoRaw.trim() !== '') {
-    const trimmed = concursoRaw.trim();
-    if (!/^\d{1,6}$/.test(trimmed) || Number(trimmed) <= 0) {
-      return {
-        ok: false,
-        errorCode: 'INVALID_INPUT',
-        status: 400,
-        message: 'Número do concurso inválido. Informe apenas dígitos positivos (até 6 dígitos).',
-        sourceUrl: '',
-      };
-    }
-    concursoClean = String(Number(trimmed));
-  }
-
-  const baseUrl = resolveBaseUrl();
-  const primaryUrl = concursoClean
-    ? `${baseUrl}/${modalidade}/${concursoClean}`
-    : `${baseUrl}/${modalidade}`;
-  const mirrorUrl = `${MIRROR_CAIXA_BASE_URL}/${modalidade}/${concursoClean || 'latest'}`;
-  const cacheKey = `${modalidade}:${concursoClean || 'latest'}`;
-
-  if (!forceRefresh) {
-    const cached = responseCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) {
-      return {
-        ok: true,
-        data: cached.data,
-        cached: true,
-        cachedAt: cached.cachedAt,
-      };
-    }
-  }
-
-  // 1. Tenta primeiro o endpoint oficial direto da CAIXA
-  const primaryRes = await fetchJsonEndpoint(primaryUrl, {
-    Accept: 'application/json, text/plain, */*',
-    'Accept-Language': 'pt-BR,pt;q=0.9,en-US;q=0.8,en;q=0.7',
-    Origin: 'https://loterias.caixa.gov.br',
-    Referer: 'https://loterias.caixa.gov.br/',
-    'User-Agent':
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-  });
-
-  if (primaryRes.ok) {
+    const json = (await res.json()) as unknown;
     const fetchedAt = new Date().toISOString();
     const normalized = normalizeCaixaOfficialPayload(
-      primaryRes.json,
-      modalidade,
-      'official_caixa_api',
-      primaryUrl,
-      fetchedAt,
-    );
-    const ttlMs = concursoClean ? 60 * 60 * 1000 : 5 * 60 * 1000;
-    responseCache.set(cacheKey, {
-      data: normalized,
-      expiresAt: Date.now() + ttlMs,
-      cachedAt: fetchedAt,
-    });
-    return {
-      ok: true,
-      data: normalized,
-      cached: false,
-      cachedAt: fetchedAt,
-    };
-  }
-
-  if (primaryRes.errorCode === 'NOT_FOUND') {
-    return {
-      ok: false,
-      errorCode: 'NOT_FOUND',
-      status: 404,
-      message: concursoClean
-        ? `Concurso ${concursoClean} não encontrado na fonte oficial da CAIXA.`
-        : 'Resultado não encontrado na fonte oficial da CAIXA.',
-      sourceUrl: primaryUrl,
-    };
-  }
-
-  // 2. Se o servidor da CAIXA aplicar bloqueio WAF/rede fora do Brasil, consulta o espelho oficial público (dados reais da CAIXA)
-  const mirrorRes = await fetchJsonEndpoint(mirrorUrl, {
-    Accept: 'application/json',
-    'User-Agent': 'LotoStudio/1.0',
-  });
-
-  if (mirrorRes.ok) {
-    const fetchedAt = new Date().toISOString();
-    const normalized = normalizeCaixaOfficialPayload(
-      mirrorRes.json,
+      json,
       modalidade,
       'official_caixa_api',
       mirrorUrl,
       fetchedAt,
     );
-    const ttlMs = concursoClean ? 60 * 60 * 1000 : 5 * 60 * 1000;
-    responseCache.set(cacheKey, {
-      data: normalized,
-      expiresAt: Date.now() + ttlMs,
-      cachedAt: fetchedAt,
-    });
+
     return {
       ok: true,
       data: normalized,
       cached: false,
       cachedAt: fetchedAt,
-    };
-  }
-
-  if (mirrorRes.errorCode === 'NOT_FOUND') {
-    return {
-      ok: false,
-      errorCode: 'NOT_FOUND',
-      status: 404,
-      message: concursoClean
-        ? `Concurso ${concursoClean} não encontrado na fonte oficial da CAIXA.`
-        : 'Resultado não encontrado.',
       sourceUrl: mirrorUrl,
     };
+  } catch {
+    return {
+      ok: false,
+      errorCode: 'NETWORK_ERROR',
+      message:
+        'Não foi possível conectar à consulta automática no modo estático. Você pode importar o JSON oficial da CAIXA ou preencher em Entrada Manual.',
+      sourceUrl: mirrorUrl,
+    };
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+const GUIDI_CAIXA_BASE_URL = 'https://api.guidi.dev.br/loteria';
+const CAIXA_DIRECT_BASE_URL = 'https://servicebus2.caixa.gov.br/portaldeloterias/api';
+
+async function fetchDirectJsonFromBrowser(
+  url: string,
+  modalidade: LotteryModality,
+): Promise<ClientCaixaResponse | null> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 7000);
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) return null;
+    const json = (await res.json()) as unknown;
+    const fetchedAt = new Date().toISOString();
+    const normalized = normalizeCaixaOfficialPayload(
+      json,
+      modalidade,
+      'official_caixa_api',
+      url,
+      fetchedAt,
+    );
+    return {
+      ok: true,
+      data: normalized,
+      cached: false,
+      cachedAt: fetchedAt,
+      sourceUrl: url,
+    };
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+async function fetchFromBrowserFallbacks(
+  modalidade: LotteryModality,
+  cleanConcurso: string,
+): Promise<ClientCaixaResponse | null> {
+  const urls = [
+    `${GUIDI_CAIXA_BASE_URL}/${encodeURIComponent(modalidade)}/${encodeURIComponent(cleanConcurso || 'ultimo')}`,
+    cleanConcurso
+      ? `${CAIXA_DIRECT_BASE_URL}/${encodeURIComponent(modalidade)}/${encodeURIComponent(cleanConcurso)}`
+      : `${CAIXA_DIRECT_BASE_URL}/${encodeURIComponent(modalidade)}`,
+  ];
+
+  for (const url of urls) {
+    const res = await fetchDirectJsonFromBrowser(url, modalidade);
+    if (res?.ok && res.data) {
+      return res;
+    }
+  }
+  return null;
+}
+
+export async function fetchLotteryFromCaixa(
+  modalidade: LotteryModality,
+  concurso?: string,
+  forceRefresh = false,
+  authToken?: string | null,
+): Promise<ClientCaixaResponse> {
+  const cleanConcurso = concurso?.trim() || '';
+  const cacheKey = `${modalidade}:${cleanConcurso || 'latest'}`;
+
+  if (!forceRefresh) {
+    const localHit = getCachedLotterySnapshot(modalidade, cleanConcurso);
+    if (localHit) {
+      return {
+        ok: true,
+        data: localHit.data,
+        cached: true,
+        fromLocalCache: true,
+        cachedAt: localHit.cachedAt,
+      };
+    }
   }
 
-  return {
-    ok: false,
-    errorCode: primaryRes.errorCode,
-    status: 502,
-    message:
-      'Não foi possível obter os dados da CAIXA automaticamente neste momento. Você pode importar o JSON oficial ou preencher em Entrada Manual.',
-    sourceUrl: primaryUrl,
-  };
+  let serverFailure: ClientCaixaResponse | null = null;
+  const hasBackend = await checkBackendAvailable();
+  if (hasBackend) {
+    const endpoint = cleanConcurso
+      ? `./api/loterias/${encodeURIComponent(modalidade)}/${encodeURIComponent(cleanConcurso)}`
+      : `./api/loterias/${encodeURIComponent(modalidade)}`;
+    const url = forceRefresh ? `${endpoint}?refresh=1` : endpoint;
+
+    try {
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      if (authToken) {
+        headers.Authorization = `Bearer ${authToken}`;
+      }
+      const response = await fetch(url, {
+        method: 'GET',
+        headers,
+      });
+
+      if (response.status === 401) {
+        return {
+          ok: false,
+          errorCode: 'UNAUTHORIZED',
+          message: 'Sessão expirada. Entre novamente com sua senha.',
+        };
+      }
+
+      const rawText = await response.text();
+      let payload: ClientCaixaResponse | null = null;
+      try {
+        payload = JSON.parse(rawText) as ClientCaixaResponse;
+      } catch {
+        payload = null;
+      }
+
+      if (response.ok && payload?.ok && payload.data) {
+        const ttl = cleanConcurso ? SPECIFIC_TTL_MS : LATEST_TTL_MS;
+        const cachedAt = payload.cachedAt ?? new Date().toISOString();
+        writeLocalCacheEntry(cacheKey, {
+          data: payload.data,
+          cachedAt,
+          expiresAt: Date.now() + ttl,
+        });
+        return payload;
+      }
+
+      if (payload && !payload.ok) {
+        serverFailure = payload;
+        if (payload.errorCode === 'NOT_FOUND') {
+          return {
+            ok: false,
+            errorCode: 'NOT_FOUND',
+            message: payload.message ?? 'Concurso não encontrado na fonte oficial da CAIXA.',
+            sourceUrl: payload.sourceUrl,
+          };
+        }
+      }
+    } catch {
+      // Fall through to browser fallbacks
+    }
+  }
+
+  const directBrowserResult = await fetchFromBrowserFallbacks(modalidade, cleanConcurso);
+  if (directBrowserResult?.ok && directBrowserResult.data) {
+    const ttl = cleanConcurso ? SPECIFIC_TTL_MS : LATEST_TTL_MS;
+    const cachedAt = directBrowserResult.cachedAt ?? new Date().toISOString();
+    writeLocalCacheEntry(cacheKey, {
+      data: directBrowserResult.data,
+      cachedAt,
+      expiresAt: Date.now() + ttl,
+    });
+    return directBrowserResult;
+  }
+
+  if (serverFailure && serverFailure.errorCode === 'WAF_BLOCKED') {
+    return serverFailure;
+  }
+
+  const mirrorResult = await fetchFromPublicCorsMirror(modalidade, cleanConcurso);
+  if (mirrorResult.ok && mirrorResult.data) {
+    const ttl = cleanConcurso ? SPECIFIC_TTL_MS : LATEST_TTL_MS;
+    const cachedAt = mirrorResult.cachedAt ?? new Date().toISOString();
+    writeLocalCacheEntry(cacheKey, {
+      data: mirrorResult.data,
+      cachedAt,
+      expiresAt: Date.now() + ttl,
+    });
+    return mirrorResult;
+  }
+
+  const cache = readLocalCache();
+  const stale = cache[cacheKey];
+  if (stale) {
+    return {
+      ok: true,
+      data: stale.data,
+      cached: true,
+      fromLocalCache: true,
+      cachedAt: stale.cachedAt,
+      message: 'Exibindo última consulta oficial salva em cache local.',
+    };
+  }
+
+  return serverFailure ?? mirrorResult;
+}
+
+export function parseOfficialCaixaJson(
+  rawText: string,
+  modalidade: LotteryModality,
+): NormalizedLotteryData {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    throw new Error('O texto colado não é um JSON válido.');
+  }
+
+  return normalizeCaixaOfficialPayload(
+    parsed,
+    modalidade,
+    'official_caixa_json',
+    `https://servicebus2.caixa.gov.br/portaldeloterias/api/${modalidade}`,
+    new Date().toISOString(),
+  );
 }
